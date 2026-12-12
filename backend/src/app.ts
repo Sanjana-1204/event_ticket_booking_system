@@ -32,7 +32,13 @@ export class App {
   }
 
   private initializeRoutes(): void {
-    // Routes will be registered here incrementally via TDD.
+    const apiRouter = express.Router();
+
+    apiRouter.get('/health', (_req, res) => {
+      res.status(200).json({ status: 'ok' });
+    });
+
+    this.app.use('/api', apiRouter);
   }
 
   private initializeErrorHandling(): void {
