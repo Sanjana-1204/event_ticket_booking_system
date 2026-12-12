@@ -25,7 +25,6 @@ describe('POST /api/auth/register', () => {
                 password: testPassword,
             });
 
-
         expect(response.statusCode).toBe(201);
         expect(response.body).toHaveProperty('user');
         expect(response.body.user).toHaveProperty('id');
@@ -33,7 +32,62 @@ describe('POST /api/auth/register', () => {
         expect(response.body.user.email).toBe(testEmail);
         expect(response.body.user).not.toHaveProperty('password');
         expect(response.body.user).not.toHaveProperty('passwordHash');
+
         const cookies = response.headers['set-cookie'];
         expect(String(cookies).includes('HttpOnly')).toBe(true);
-    })
+    });
+
+    describe('Email validation and uniqueness', () => {
+        it('should reject an invalid email address', async () => {
+            const response = await request(app)
+                .post('/api/auth/register')
+                .send({
+                    name: 'Test User',
+                    email: 'invalid-email',
+                    password: testPassword,
+                });
+
+            expect(response.statusCode).toBe(400);
+            expect(response.body.message).toBe('Invalid input');
+            expect(response.headers['set-cookie']).toBeUndefined();
+        });
+
+        it('should reject an already registered email address', async () => {
+            const email = `duplicate+${randomUUID()}@example.com`;
+
+            await request(app)
+                .post('/api/auth/register')
+                .send({
+                    name: 'First User',
+                    email,
+                    password: testPassword,
+                });
+
+            const response = await request(app)
+                .post('/api/auth/register')
+                .send({
+                    name: 'Second User',
+                    email,
+                    password: testPassword,
+                });
+
+            expect(response.statusCode).toBe(409);
+            expect(response.headers['set-cookie']).toBeUndefined();
+        });
+
+        it('should normalize email addresses to lowercase', async () => {
+            const email = `Test+${randomUUID()}@Example.com`;
+
+            const response = await request(app)
+                .post('/api/auth/register')
+                .send({
+                    name: 'Test User',
+                    email,
+                    password: testPassword,
+                });
+
+            expect(response.statusCode).toBe(201);
+            expect(response.body.user.email).toBe(email.toLowerCase());
+        });
+    });
 });
