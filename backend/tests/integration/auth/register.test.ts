@@ -118,4 +118,39 @@ describe('POST /api/auth/register', () => {
             expect(user).toBeNull();
         });
     });
+
+    describe('Password validation and security', () => {
+        it('should reject passwords shorter than 8 characters', async () => {
+            const response = await request(app)
+                .post('/api/auth/register')
+                .send({
+                    name: 'Test User',
+                    email: `short+${randomUUID()}@example.com`,
+                    password: 'short',
+                });
+
+            expect(response.statusCode).toBe(400);
+            expect(response.headers['set-cookie']).toBeUndefined();
+        });
+
+        it('should store the password as a bcrypt hash', async () => {
+            const email = `hash+${randomUUID()}@example.com`;
+
+            await request(app)
+                .post('/api/auth/register')
+                .send({
+                    name: 'Test User',
+                    email,
+                    password: testPassword,
+                });
+
+            const user = await prisma.user.findUnique({
+                where: { email },
+            });
+
+            expect(user).not.toBeNull();
+            expect(user!.password).not.toBe(testPassword);
+            expect(user!.password).toMatch(/^\$2[aby]\$/);
+        });
+    });
 });
