@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 
@@ -15,6 +16,16 @@ export function errorHandler(
         message: issue.message,
       })),
     });
+    return;
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+    const target = Array.isArray(err.meta?.target) ? err.meta.target : [];
+    const message = target.includes('email')
+      ? 'Email is already registered'
+      : 'Resource already exists';
+
+    res.status(409).json({ message });
     return;
   }
 
