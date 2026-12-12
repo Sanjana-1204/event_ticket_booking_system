@@ -1,8 +1,9 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { UserRepository, userRepository } from '../users/user.repository';
-import { RegisterResult, User } from './auth.interfaces';
-import { RegisterInput } from './auth.validation';
+import { LoginResult, RegisterResult, User } from './auth.interfaces';
+import { LoginInput, RegisterInput } from './auth.validation';
+import { AppError } from '../../middleware/errorHandler';
 
 // user registration service
 export class AuthService {
@@ -18,6 +19,25 @@ export class AuthService {
       password: hashedPassword,
     });
 
+    const token = this.generateToken(user);
+
+    return { user, token };
+  }
+
+  async login(payload: LoginInput): Promise<LoginResult> {
+    const userRecord = await this.userRepository.findByEmail(payload.email);
+
+    if (!userRecord) {
+      throw new AppError(401, 'Invalid email or password');
+    }
+
+    const isPasswordValid = await bcrypt.compare(payload.password, userRecord.password);
+
+    if (!isPasswordValid) {
+      throw new AppError(401, 'Invalid email or password');
+    }
+
+    const { password: password, ...user } = userRecord;
     const token = this.generateToken(user);
 
     return { user, token };

@@ -1,6 +1,6 @@
 import { Role } from '@prisma/client';
 import { prisma } from '../../config/database';
-import { CreateUserData, User } from '../auth/auth.interfaces';
+import { CreateUserData, User, UserWithPassword } from '../auth/auth.interfaces';
 
 export class UserRepository {
   async create(data: CreateUserData): Promise<User> {
@@ -15,6 +15,23 @@ export class UserRepository {
         id: true,
         name: true,
         email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async findByEmail(email: string): Promise<UserWithPassword | null> {
+    return prisma.user.findUnique({
+      where: {
+        email: email.trim().toLowerCase(),
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        password: true,
         role: true,
         createdAt: true,
         updatedAt: true,

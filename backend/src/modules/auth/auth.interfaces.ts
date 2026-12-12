@@ -19,3 +19,12 @@ export interface RegisterResult {
   user: User;
   token: string;
 }
+
+export interface UserWithPassword extends User {
+  password: string;
+}
+
+export interface LoginResult {
+  user: User;
+  token: string;
+}
