@@ -9,6 +9,7 @@ const config = {
   collectCoverageFrom: ['src/**/*.ts', '!src/server.ts'],
   coverageDirectory: 'coverage',
   verbose: true,
+  setupFiles: ['<rootDir>/tests/setup-env.ts'],
 };
 
 export default config;

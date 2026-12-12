@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { Express } from 'express';
 import helmet from 'helmet';
 import { Env } from './config/env';
+import { errorHandler } from './middleware/errorHandler';
 import apiRouter from './modules';
 
 /**
@@ -37,7 +38,7 @@ export class App {
   }
 
   private initializeErrorHandling(): void {
-    // Error-handling middleware will be registered here incrementally via TDD.
+    this.app.use(errorHandler);
   }
 }
 

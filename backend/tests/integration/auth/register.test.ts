@@ -33,11 +33,7 @@ describe('POST /api/auth/register', () => {
         expect(response.body.user.email).toBe(testEmail);
         expect(response.body.user).not.toHaveProperty('password');
         expect(response.body.user).not.toHaveProperty('passwordHash');
-
-        // HTTP-only authentication cookie
         const cookies = response.headers['set-cookie'];
-        expect(cookies).toEqual(
-            expect.stringContaining('HttpOnly')
-        );
-    });
+        expect(String(cookies).includes('HttpOnly')).toBe(true);
+    })
 });
