@@ -44,4 +44,24 @@ describe('POST /api/auth/login', () => {
         const cookies = response.headers['set-cookie'];
         expect(String(cookies).includes('HttpOnly')).toBe(true);
     });
+
+    it('should reject login with an incorrect password', async () => {
+        const response = await request(app).post('/api/auth/login').send({
+            email: testEmail,
+            password: 'WrongPassword123!',
+        });
+
+        expect(response.statusCode).toBe(401);
+        expect(response.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('should reject login with an unregistered email address', async () => {
+        const response = await request(app).post('/api/auth/login').send({
+            email: `unknown+${randomUUID()}@example.com`,
+            password: testPassword,
+        });
+
+        expect(response.statusCode).toBe(401);
+        expect(response.headers['set-cookie']).toBeUndefined();
+    });
 });
