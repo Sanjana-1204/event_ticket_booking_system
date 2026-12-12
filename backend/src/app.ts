@@ -2,6 +2,7 @@ import cors from 'cors';
 import express, { Express } from 'express';
 import helmet from 'helmet';
 import { Env } from './config/env';
+import apiRouter from './modules';
 
 /**
  * Configures the Express application without managing database connections or network binding.
@@ -32,12 +33,6 @@ export class App {
   }
 
   private initializeRoutes(): void {
-    const apiRouter = express.Router();
-
-    apiRouter.get('/health', (_req, res) => {
-      res.status(200).json({ status: 'ok' });
-    });
-
     this.app.use('/api', apiRouter);
   }
 
