@@ -1,0 +1,21 @@
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @db.Uuid
+  eventId         String        @db.Uuid
+  numberOfTickets Int
+  totalAmount     Decimal       @db.Decimal(10, 2)
+  status          BookingStatus @default(CONFIRMED)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt     DateTime?     @db.Timestamptz(3)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  event           Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([eventId, status])
+  @@map("bookings")
+}
