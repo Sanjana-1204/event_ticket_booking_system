@@ -1,6 +1,7 @@
-import request from 'supertest';
 import { randomUUID } from 'node:crypto';
+import request from 'supertest';
 import { App } from '../../../src/app';
+import { disconnectDatabase, prisma } from '../../../src/config/database';
 import type { Env } from '../../../src/config/env';
 
 const testEmail = `test+${randomUUID()}@example.com`;
@@ -16,14 +17,16 @@ const testEnv: Env = {
 const { app } = new App(testEnv);
 
 describe('POST /api/auth/register', () => {
+    afterAll(async () => {
+        await disconnectDatabase();
+    });
+
     it('should register a new user', async () => {
-        const response = await request(app)
-            .post('/api/auth/register')
-            .send({
-                name: 'Test User',
-                email: testEmail,
-                password: testPassword,
-            });
+        const response = await request(app).post('/api/auth/register').send({
+            name: 'Test User',
+            email: testEmail,
+            password: testPassword,
+        });
 
         expect(response.statusCode).toBe(201);
         expect(response.body).toHaveProperty('user');
@@ -39,13 +42,11 @@ describe('POST /api/auth/register', () => {
 
     describe('Email validation and uniqueness', () => {
         it('should reject an invalid email address', async () => {
-            const response = await request(app)
-                .post('/api/auth/register')
-                .send({
-                    name: 'Test User',
-                    email: 'invalid-email',
-                    password: testPassword,
-                });
+            const response = await request(app).post('/api/auth/register').send({
+                name: 'Test User',
+                email: 'invalid-email',
+                password: testPassword,
+            });
 
             expect(response.statusCode).toBe(400);
             expect(response.body.message).toBe('Invalid input');
@@ -55,21 +56,17 @@ describe('POST /api/auth/register', () => {
         it('should reject an already registered email address', async () => {
             const email = `duplicate+${randomUUID()}@example.com`;
 
-            await request(app)
-                .post('/api/auth/register')
-                .send({
-                    name: 'First User',
-                    email,
-                    password: testPassword,
-                });
+            await request(app).post('/api/auth/register').send({
+                name: 'First User',
+                email,
+                password: testPassword,
+            });
 
-            const response = await request(app)
-                .post('/api/auth/register')
-                .send({
-                    name: 'Second User',
-                    email,
-                    password: testPassword,
-                });
+            const response = await request(app).post('/api/auth/register').send({
+                name: 'Second User',
+                email,
+                password: testPassword,
+            });
 
             expect(response.statusCode).toBe(409);
             expect(response.headers['set-cookie']).toBeUndefined();
@@ -78,16 +75,47 @@ describe('POST /api/auth/register', () => {
         it('should normalize email addresses to lowercase', async () => {
             const email = `Test+${randomUUID()}@Example.com`;
 
+            const response = await request(app).post('/api/auth/register').send({
+                name: 'Test User',
+                email,
+                password: testPassword,
+            });
+
+            expect(response.statusCode).toBe(201);
+            expect(response.body.user.email).toBe(email.toLowerCase());
+        });
+    });
+
+    describe('Required fields and failed registration', () => {
+        it('should reject registration when required fields are missing', async () => {
             const response = await request(app)
                 .post('/api/auth/register')
                 .send({
                     name: 'Test User',
-                    email,
-                    password: testPassword,
+                    email: `missing+${randomUUID()}@example.com`,
                 });
 
-            expect(response.statusCode).toBe(201);
-            expect(response.body.user.email).toBe(email.toLowerCase());
+            expect(response.statusCode).toBe(400);
+            expect(response.body.message).toBe('Invalid input');
+            expect(response.headers['set-cookie']).toBeUndefined();
+        });
+
+        it('should not create a user or issue an authentication cookie when registration fails', async () => {
+            const email = `failed+${randomUUID()}@example.com`;
+
+            const response = await request(app).post('/api/auth/register').send({
+                name: 'Test User',
+                email,
+                password: 'short',
+            });
+
+            const user = await prisma.user.findUnique({
+                where: { email },
+            });
+
+            expect(response.statusCode).toBe(400);
+            expect(response.headers['set-cookie']).toBeUndefined();
+            expect(user).toBeNull();
         });
     });
 });
