@@ -1,0 +1,15 @@
+import { z } from 'zod';
+
+export const createBookingSchema = z
+  .object({
+    tickets: z
+      .number({
+        required_error: 'tickets is required',
+        invalid_type_error: 'tickets must be an integer',
+      })
+      .int('tickets must be an integer')
+      .positive('tickets must be greater than 0'),
+  })
+  .strict();
+
+export type CreateBookingInput = z.infer<typeof createBookingSchema>;

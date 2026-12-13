@@ -1,0 +1,40 @@
+import { Booking } from '@prisma/client';
+import { AppError } from '../../middleware/errorHandler';
+import { BookingRepository, bookingRepository } from './booking.repository';
+import { CreateBookingInput } from './booking.validation';
+
+export class BookingService {
+  constructor(private readonly bookingRepository: BookingRepository) {}
+
+  async createBooking(
+    userId: string,
+    eventId: string,
+    payload: CreateBookingInput,
+  ): Promise<Booking> {
+    return this.bookingRepository.createWithEventLock(eventId, async (event) => {
+      if (!event || event.deletedAt !== null) {
+        throw new AppError(404, 'Event not found');
+      }
+
+      if (event.eventDate.getTime() <= Date.now()) {
+        throw new AppError(400, 'Cannot book tickets for a past event');
+      }
+
+      if (payload.tickets > event.seatsAvailable) {
+        throw new AppError(409, 'Not enough seats available');
+      }
+
+      const ticketPriceInCents = Math.round(Number(event.ticketPrice) * 100);
+      const totalAmount = (ticketPriceInCents * payload.tickets) / 100;
+
+      return {
+        userId,
+        eventId,
+        numberOfTickets: payload.tickets,
+        totalAmount,
+      };
+    });
+  }
+}
+
+export const bookingService = new BookingService(bookingRepository);

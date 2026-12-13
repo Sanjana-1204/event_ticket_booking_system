@@ -1,0 +1,24 @@
+import { NextFunction, Request, Response } from 'express';
+import { AppError } from '../../middleware/errorHandler';
+import { bookingService } from './booking.service';
+import { CreateBookingInput } from './booking.validation';
+
+export async function createBooking(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Authentication required');
+    }
+
+    const eventId = req.params.id as string;
+    const payload = req.body as CreateBookingInput;
+    const booking = await bookingService.createBooking(req.user.id, eventId, payload);
+
+    res.status(201).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}
