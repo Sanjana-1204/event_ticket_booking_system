@@ -180,6 +180,20 @@ export class EventService {
       eventDate: payload.eventDate,
     };
   }
+
+  async deleteEvent(id: string): Promise<void> {
+    await this.eventRepository.updateWithBookingLock(id, async (existingEvent) => {
+      if (!existingEvent) {
+        throw new AppError(404, 'Event not found');
+      }
+
+      if (existingEvent.confirmedTickets > 0) {
+        throw new AppError(409, 'Cannot delete an event with confirmed bookings');
+      }
+
+      return { deletedAt: new Date() };
+    });
+  }
 }
 
 export const eventService = new EventService(eventRepository);

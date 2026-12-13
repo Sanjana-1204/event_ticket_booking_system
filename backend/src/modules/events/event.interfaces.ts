@@ -28,6 +28,7 @@ export interface UpdateEventRepoData {
   totalSeats?: number;
   seatsAvailable?: number;
   eventDate?: Date;
+  deletedAt?: Date;
 }
 
 export interface LockedEventContext {

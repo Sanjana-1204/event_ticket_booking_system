@@ -45,3 +45,14 @@ export async function updateEvent(req: Request, res: Response, next: NextFunctio
     next(error);
   }
 }
+
+export async function deleteEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params.id as string;
+    await eventService.deleteEvent(id);
+
+    res.status(200).json({ message: 'Event deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+}

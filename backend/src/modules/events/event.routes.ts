@@ -2,7 +2,7 @@ import { Role } from '@prisma/client';
 import { Router } from 'express';
 import { authenticate, authorizeRoles } from '../../middleware/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
-import { createEvent, getEvents, searchEvents, updateEvent } from './event.controller';
+import { createEvent, deleteEvent, getEvents, searchEvents, updateEvent } from './event.controller';
 import {
   createEventSchema,
   eventIdParamSchema,
@@ -30,6 +30,14 @@ eventRouter.put(
   validateParams(eventIdParamSchema),
   validateBody(updateEventSchema),
   updateEvent,
+);
+
+eventRouter.delete(
+  '/:id',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  validateParams(eventIdParamSchema),
+  deleteEvent,
 );
 
 export default eventRouter;
