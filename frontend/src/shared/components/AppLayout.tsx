@@ -17,10 +17,11 @@ const authNavItems: NavItem[] = [
 ];
 
 function getNavLinkClassName({ isActive }: { isActive: boolean }): string {
-  const base = 'rounded-md px-3 py-1.5 text-sm font-medium transition-colors';
+  const base =
+    'inline-flex items-center whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-medium leading-5 transition-colors';
   return isActive
-    ? `${base} bg-terminal-elevated text-terminal-blue border border-terminal-border`
-    : `${base} text-terminal-text/80 hover:bg-terminal-elevated hover:text-terminal-text`;
+    ? `${base} border-terminal-border bg-terminal-elevated text-terminal-blue`
+    : `${base} border-transparent text-terminal-text/80 hover:bg-terminal-elevated hover:text-terminal-text`;
 }
 
 /**
@@ -59,21 +60,19 @@ export function AppLayout() {
             </nav>
           </div>
 
-          <nav aria-label="Account navigation" className="flex items-center gap-2.5">
+          <nav aria-label="Account navigation" className="flex shrink-0 items-center gap-3">
             {user ? (
               <>
-                <span className="text-sm text-terminal-text/85">
+                <span className="whitespace-nowrap text-sm leading-5 text-terminal-text/85">
                   {user.name}
                   {user.role === 'ADMIN' ? (
-                    <span className="ml-1.5 rounded border border-terminal-purple/40 bg-terminal-purple/15 px-1.5 py-0.5 text-xs font-medium text-terminal-purple">
-                      Admin
-                    </span>
+                    <span className="text-terminal-purple"> (admin)</span>
                   ) : null}
                 </span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="rounded-md border border-terminal-border bg-terminal-elevated px-3 py-1.5 text-sm font-medium text-terminal-red transition-colors hover:border-terminal-red/50 hover:bg-terminal-red/10"
+                  className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md border border-terminal-border bg-terminal-elevated px-3 py-1.5 text-sm font-medium leading-5 text-terminal-red transition-colors hover:border-terminal-red/50 hover:bg-terminal-red/10"
                 >
                   Logout
                 </button>
