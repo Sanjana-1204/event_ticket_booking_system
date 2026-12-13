@@ -30,22 +30,22 @@ interface EventFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 function EventFormField({ id, label, error, hint, className = '', ...props }: EventFieldProps) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="block text-sm font-medium text-terminal-text">
         {label}
       </label>
       <input
         id={id}
         aria-invalid={Boolean(error)}
-        className={`mt-1 block w-full rounded-md border px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${
+        className={`mt-1 block w-full rounded-md border bg-terminal-elevated px-3 py-1.5 text-sm text-terminal-text placeholder:text-terminal-muted focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50 ${
           error
-            ? 'border-red-500 bg-white focus:border-red-500 focus:ring-red-200'
-            : 'border-slate-300 bg-white focus:border-slate-900 focus:ring-slate-200'
+            ? 'border-terminal-red focus:border-terminal-red focus:ring-terminal-red/25'
+            : 'border-terminal-border focus:border-terminal-blue focus:ring-terminal-blue/25'
         } ${className}`}
         {...props}
       />
-      {hint && !error ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint && !error ? <p className="mt-1 text-xs text-terminal-muted">{hint}</p> : null}
       {error ? (
-        <p role="alert" className="mt-1 text-xs text-red-600">
+        <p role="alert" className="mt-1 text-xs text-terminal-red">
           {error}
         </p>
       ) : null}
@@ -148,7 +148,7 @@ export function AdminEventFormModal({ mode, event, onClose, onSaved }: AdminEven
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={() => {
         if (!isSubmitting) {
           onClose();
@@ -159,18 +159,18 @@ export function AdminEventFormModal({ mode, event, onClose, onSaved }: AdminEven
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-event-form-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-lg"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-terminal-border bg-terminal-surface p-6 shadow-2xl"
         onClick={(clickEvent) => clickEvent.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
               id="admin-event-form-title"
-              className="text-xl font-semibold tracking-tight text-slate-900"
+              className="text-xl font-semibold tracking-tight text-terminal-text"
             >
               {isEdit ? 'Edit Event' : 'Create Event'}
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-terminal-muted">
               {isEdit
                 ? 'Update event details. If confirmed bookings exist, the server enforces locked fields.'
                 : 'Event code will be generated automatically by the backend.'}
@@ -181,14 +181,14 @@ export function AdminEventFormModal({ mode, event, onClose, onSaved }: AdminEven
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="rounded-md border border-slate-200 px-2.5 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+            className="rounded-md border border-terminal-border bg-terminal-elevated px-2.5 py-1 text-sm font-medium text-terminal-text hover:bg-terminal-bg disabled:opacity-50"
           >
             Close
           </button>
         </div>
 
         {unavailableSeats > 0 ? (
-          <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <div className="mt-4 rounded-md border border-terminal-yellow/40 bg-terminal-yellow/10 px-3 py-2 text-xs text-terminal-yellow">
             {unavailableSeats} {unavailableSeats === 1 ? 'seat is' : 'seats are'} currently
             unavailable. If confirmed bookings exist, venue, date/time, ticket price, and direct
             available-seat edits are blocked by the backend—update Total Seats instead.
@@ -198,7 +198,7 @@ export function AdminEventFormModal({ mode, event, onClose, onSaved }: AdminEven
         {formError ? (
           <div
             role="alert"
-            className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            className="mt-4 rounded-md border border-terminal-red/40 bg-terminal-red/10 px-3 py-2 text-sm text-terminal-red"
           >
             {formError}
           </div>
@@ -260,11 +260,11 @@ export function AdminEventFormModal({ mode, event, onClose, onSaved }: AdminEven
 
             <EventFormField
               id="admin-event-price"
-              label="Ticket Price ($)"
+              label="Ticket Price (₹)"
               type="number"
               min="0"
               step="0.01"
-              placeholder="49.99"
+              placeholder="499.00"
               value={values.ticketPrice}
               error={fieldErrors.ticketPrice}
               onChange={(e) => updateField('ticketPrice', e.target.value)}
@@ -307,19 +307,19 @@ export function AdminEventFormModal({ mode, event, onClose, onSaved }: AdminEven
             />
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+          <div className="flex justify-end gap-3 border-t border-terminal-border pt-4">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="rounded-md border border-terminal-border bg-terminal-elevated px-4 py-2 text-sm font-medium text-terminal-text hover:bg-terminal-bg disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-md bg-terminal-green px-4 py-2 text-sm font-semibold text-terminal-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting
                 ? isEdit

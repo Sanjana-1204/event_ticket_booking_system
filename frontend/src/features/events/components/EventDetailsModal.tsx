@@ -7,6 +7,8 @@ import type { Booking } from '../../bookings/types/booking.types';
 import type { EventItem } from '../types/event.types';
 import { calculateBookingTotal, isEventPast, isEventSoldOut } from '../utils/eventUtils';
 
+const LOW_SEATS_THRESHOLD = 10;
+
 interface EventDetailsModalProps {
   event: EventItem;
   onClose: () => void;
@@ -84,6 +86,7 @@ export function EventDetailsModal({
 
   const isPast = isEventPast(event.eventDate);
   const isSoldOut = isEventSoldOut(event.seatsAvailable);
+  const isLimited = !isPast && !isSoldOut && event.seatsAvailable <= LOW_SEATS_THRESHOLD;
   const isBookable = !isPast && !isSoldOut;
 
   const parsedQuantity = parseTicketQuantity(quantityInput);
@@ -140,7 +143,7 @@ export function EventDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={() => {
         if (!isSubmitting) {
           onClose();
@@ -151,30 +154,34 @@ export function EventDetailsModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="event-details-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-slate-200 bg-white p-6 shadow-lg"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-lg border border-terminal-border bg-terminal-surface p-6 shadow-2xl"
         onClick={(clickEvent) => clickEvent.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+              <span className="inline-flex items-center rounded-md border border-terminal-purple/30 bg-terminal-purple/15 px-2.5 py-0.5 text-xs font-medium text-terminal-purple">
                 {event.category}
               </span>
-              <span className="text-xs font-medium text-slate-500">{event.eventCode}</span>
+              <span className="font-mono text-xs text-terminal-muted">{event.eventCode}</span>
               {isPast ? (
-                <span className="inline-flex items-center rounded-md bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-700">
+                <span className="inline-flex items-center rounded-md border border-terminal-border bg-terminal-elevated px-2 py-0.5 text-xs font-medium text-terminal-muted">
                   Past Event
                 </span>
               ) : isSoldOut ? (
-                <span className="inline-flex items-center rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                <span className="inline-flex items-center rounded-md border border-terminal-red/35 bg-terminal-red/10 px-2 py-0.5 text-xs font-medium text-terminal-red">
                   Sold Out
+                </span>
+              ) : isLimited ? (
+                <span className="inline-flex items-center rounded-md border border-terminal-yellow/35 bg-terminal-yellow/10 px-2 py-0.5 text-xs font-medium text-terminal-yellow">
+                  Limited Seats
                 </span>
               ) : null}
             </div>
 
             <h2
               id="event-details-title"
-              className="mt-2 text-xl font-semibold tracking-tight text-slate-900"
+              className="mt-2 text-xl font-semibold tracking-tight text-terminal-text"
             >
               {event.name}
             </h2>
@@ -185,32 +192,40 @@ export function EventDetailsModal({
             disabled={isSubmitting}
             onClick={onClose}
             aria-label="Close event details"
-            className="rounded-md border border-slate-200 px-2.5 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+            className="rounded-md border border-terminal-border bg-terminal-elevated px-2.5 py-1 text-sm font-medium text-terminal-text hover:bg-terminal-bg disabled:opacity-50"
           >
             Close
           </button>
         </div>
 
-        <dl className="mt-5 grid grid-cols-1 gap-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-2">
+        <dl className="mt-5 grid grid-cols-1 gap-3 rounded-md border border-terminal-border bg-terminal-bg p-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-slate-500">Venue</dt>
-            <dd className="mt-0.5 font-medium text-slate-900">{event.venue}</dd>
+            <dt className="text-xs text-terminal-muted">Venue</dt>
+            <dd className="mt-0.5 font-medium text-terminal-text">{event.venue}</dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Date &amp; Time</dt>
-            <dd className="mt-0.5 font-medium text-slate-900">{formatDateTime(event.eventDate)}</dd>
+            <dt className="text-xs text-terminal-muted">Date &amp; Time</dt>
+            <dd className="mt-0.5 font-medium text-terminal-text">
+              {formatDateTime(event.eventDate)}
+            </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Ticket Price</dt>
-            <dd className="mt-0.5 font-semibold text-slate-900">
+            <dt className="text-xs text-terminal-muted">Ticket Price</dt>
+            <dd className="mt-0.5 font-semibold text-terminal-text">
               {formatCurrency(event.ticketPrice)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Seats Available</dt>
+            <dt className="text-xs text-terminal-muted">Seats Available</dt>
             <dd
               className={`mt-0.5 font-medium ${
-                isPast ? 'text-slate-600' : isSoldOut ? 'text-red-600' : 'text-emerald-700'
+                isPast
+                  ? 'text-terminal-muted'
+                  : isSoldOut
+                    ? 'text-terminal-red'
+                    : isLimited
+                      ? 'text-terminal-yellow'
+                      : 'text-terminal-green'
               }`}
             >
               {event.seatsAvailable} of {event.totalSeats} seats left
@@ -218,27 +233,27 @@ export function EventDetailsModal({
           </div>
         </dl>
 
-        <div className="mt-6 border-t border-slate-200 pt-5">
-          <h3 className="text-base font-semibold text-slate-900">Book Tickets</h3>
+        <div className="mt-6 border-t border-terminal-border pt-5">
+          <h3 className="text-base font-semibold text-terminal-text">Book Tickets</h3>
 
           {confirmedBooking ? (
             <div
               role="status"
-              className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+              className="mt-3 rounded-md border border-terminal-green/40 bg-terminal-green/10 p-4 text-sm text-terminal-green"
             >
               <p className="font-semibold">Booking confirmed</p>
-              <p className="mt-1">
+              <p className="mt-1 text-terminal-text">
                 Reserved {confirmedBooking.numberOfTickets}{' '}
                 {confirmedBooking.numberOfTickets === 1 ? 'ticket' : 'tickets'} for{' '}
                 {formatCurrency(confirmedBooking.totalAmount)}.
               </p>
-              <p className="mt-1 text-xs text-emerald-800">
+              <p className="mt-1 text-xs text-terminal-muted">
                 Booking ID: <span className="font-mono">{confirmedBooking.id}</span>
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <Link
                   to="/bookings"
-                  className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+                  className="rounded-md bg-terminal-blue px-3 py-1.5 text-xs font-semibold text-terminal-bg hover:opacity-90"
                 >
                   View My Bookings
                 </Link>
@@ -246,7 +261,7 @@ export function EventDetailsModal({
                   <button
                     type="button"
                     onClick={() => setConfirmedBooking(null)}
-                    className="rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-900 hover:bg-emerald-100"
+                    className="rounded-md border border-terminal-green/40 bg-terminal-elevated px-3 py-1.5 text-xs font-medium text-terminal-green hover:bg-terminal-bg"
                   >
                     Book more tickets
                   </button>
@@ -256,11 +271,11 @@ export function EventDetailsModal({
           ) : null}
 
           {isPast ? (
-            <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <div className="mt-3 rounded-md border border-terminal-border bg-terminal-bg p-4 text-sm text-terminal-muted">
               This event has already started or passed. Ticket booking is closed.
             </div>
           ) : isSoldOut ? (
-            <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <div className="mt-3 rounded-md border border-terminal-red/40 bg-terminal-red/10 p-4 text-sm text-terminal-red">
               Sold out — no seats are currently available for this event.
             </div>
           ) : (
@@ -268,13 +283,13 @@ export function EventDetailsModal({
               {bookingError ? (
                 <div
                   role="alert"
-                  className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                  className="rounded-md border border-terminal-red/40 bg-terminal-red/10 p-3 text-sm text-terminal-red"
                 >
                   <p>{bookingError.message}</p>
                   {bookingError.isUnauthorized ? (
                     <Link
                       to="/login"
-                      className="mt-2 inline-block rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                      className="mt-2 inline-block rounded-md bg-terminal-blue px-3 py-1 text-xs font-semibold text-terminal-bg hover:opacity-90"
                     >
                       Go to Login
                     </Link>
@@ -286,7 +301,7 @@ export function EventDetailsModal({
                 <div>
                   <label
                     htmlFor="booking-quantity"
-                    className="block text-sm font-medium text-slate-700"
+                    className="block text-sm font-medium text-terminal-text"
                   >
                     Number of Tickets
                   </label>
@@ -296,7 +311,7 @@ export function EventDetailsModal({
                       disabled={isSubmitting || (parsedQuantity ?? 1) <= 1}
                       onClick={() => handleStepQuantity(-1)}
                       aria-label="Decrease ticket quantity"
-                      className="h-9 w-9 rounded-md border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-9 w-9 rounded-md border border-terminal-border bg-terminal-elevated text-sm font-semibold text-terminal-text hover:bg-terminal-bg disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       -
                     </button>
@@ -312,10 +327,10 @@ export function EventDetailsModal({
                         setBookingError(null);
                       }}
                       aria-invalid={Boolean(quantityError)}
-                      className={`h-9 w-24 rounded-md border px-3 text-center text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 ${
+                      className={`h-9 w-24 rounded-md border bg-terminal-elevated px-3 text-center text-sm font-medium text-terminal-text focus:outline-none focus:ring-2 ${
                         quantityError
-                          ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
-                          : 'border-slate-300 focus:border-slate-900 focus:ring-slate-200'
+                          ? 'border-terminal-red focus:border-terminal-red focus:ring-terminal-red/25'
+                          : 'border-terminal-border focus:border-terminal-blue focus:ring-terminal-blue/25'
                       }`}
                     />
                     <button
@@ -323,7 +338,7 @@ export function EventDetailsModal({
                       disabled={isSubmitting || (parsedQuantity ?? 0) >= event.seatsAvailable}
                       onClick={() => handleStepQuantity(1)}
                       aria-label="Increase ticket quantity"
-                      className="h-9 w-9 rounded-md border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="h-9 w-9 rounded-md border border-terminal-border bg-terminal-elevated text-sm font-semibold text-terminal-text hover:bg-terminal-bg disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       +
                     </button>
@@ -331,15 +346,15 @@ export function EventDetailsModal({
                 </div>
 
                 <div className="text-right">
-                  <p className="text-xs text-slate-500">Total Price</p>
-                  <p className="mt-1 text-xl font-semibold text-slate-900">
+                  <p className="text-xs text-terminal-muted">Total Price</p>
+                  <p className="mt-1 text-xl font-semibold text-terminal-green">
                     {formatCurrency(totalAmount)}
                   </p>
                 </div>
               </div>
 
               {quantityError ? (
-                <p role="alert" className="text-xs font-medium text-red-600">
+                <p role="alert" className="text-xs font-medium text-terminal-red">
                   {quantityError}
                 </p>
               ) : null}
@@ -349,14 +364,14 @@ export function EventDetailsModal({
                   type="button"
                   disabled={isSubmitting}
                   onClick={onClose}
-                  className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                  className="rounded-md border border-terminal-border bg-terminal-elevated px-4 py-2 text-sm font-medium text-terminal-text hover:bg-terminal-bg disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || Boolean(quantityError)}
-                  className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-md bg-terminal-green px-4 py-2 text-sm font-semibold text-terminal-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting ? 'Booking...' : 'Confirm Booking'}
                 </button>

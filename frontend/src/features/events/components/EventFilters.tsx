@@ -12,7 +12,7 @@ interface EventFiltersProps {
 }
 
 const inputClassName =
-  'mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-200';
+  'mt-1 block w-full rounded-md border border-terminal-border bg-terminal-elevated px-3 py-1.5 text-sm text-terminal-text placeholder:text-terminal-muted focus:border-terminal-blue focus:outline-none focus:ring-2 focus:ring-terminal-blue/25';
 
 /**
  * Search and filter bar for `/events` mapped to `GET /api/events/search`.
@@ -37,12 +37,12 @@ export function EventFilters({
     <form
       noValidate
       onSubmit={handleFormSubmit}
-      className="rounded-lg border border-slate-200 bg-white p-4 shadow-xs"
+      className="rounded-lg border border-terminal-border bg-terminal-surface p-4"
       aria-label="Search and filter events"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label htmlFor="filter-name" className="block text-xs font-medium text-slate-700">
+          <label htmlFor="filter-name" className="block text-xs font-medium text-terminal-muted">
             Event Name
           </label>
           <input
@@ -56,7 +56,7 @@ export function EventFilters({
         </div>
 
         <div>
-          <label htmlFor="filter-venue" className="block text-xs font-medium text-slate-700">
+          <label htmlFor="filter-venue" className="block text-xs font-medium text-terminal-muted">
             Venue
           </label>
           <input
@@ -70,7 +70,10 @@ export function EventFilters({
         </div>
 
         <div>
-          <label htmlFor="filter-category" className="block text-xs font-medium text-slate-700">
+          <label
+            htmlFor="filter-category"
+            className="block text-xs font-medium text-terminal-muted"
+          >
             Category
           </label>
           <input
@@ -85,8 +88,11 @@ export function EventFilters({
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor="filter-min-price" className="block text-xs font-medium text-slate-700">
-              Min Price ($)
+            <label
+              htmlFor="filter-min-price"
+              className="block text-xs font-medium text-terminal-muted"
+            >
+              Min Price (₹)
             </label>
             <input
               id="filter-min-price"
@@ -101,8 +107,11 @@ export function EventFilters({
           </div>
 
           <div>
-            <label htmlFor="filter-max-price" className="block text-xs font-medium text-slate-700">
-              Max Price ($)
+            <label
+              htmlFor="filter-max-price"
+              className="block text-xs font-medium text-terminal-muted"
+            >
+              Max Price (₹)
             </label>
             <input
               id="filter-max-price"
@@ -118,7 +127,10 @@ export function EventFilters({
         </div>
 
         <div>
-          <label htmlFor="filter-start-date" className="block text-xs font-medium text-slate-700">
+          <label
+            htmlFor="filter-start-date"
+            className="block text-xs font-medium text-terminal-muted"
+          >
             From Date
           </label>
           <input
@@ -131,7 +143,10 @@ export function EventFilters({
         </div>
 
         <div>
-          <label htmlFor="filter-end-date" className="block text-xs font-medium text-slate-700">
+          <label
+            htmlFor="filter-end-date"
+            className="block text-xs font-medium text-terminal-muted"
+          >
             To Date
           </label>
           <input
@@ -147,7 +162,7 @@ export function EventFilters({
           <button
             type="submit"
             disabled={isLoading}
-            className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-md bg-terminal-blue px-4 py-1.5 text-sm font-semibold text-terminal-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? 'Searching...' : 'Apply Filters'}
           </button>
@@ -157,7 +172,7 @@ export function EventFilters({
               type="button"
               disabled={isLoading}
               onClick={onClear}
-              className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-md border border-terminal-border bg-terminal-elevated px-4 py-1.5 text-sm font-medium text-terminal-text transition-colors hover:bg-terminal-bg disabled:cursor-not-allowed disabled:opacity-60"
             >
               Clear
             </button>
@@ -166,7 +181,7 @@ export function EventFilters({
       </div>
 
       {validationError ? (
-        <p role="alert" className="mt-3 text-xs font-medium text-red-600">
+        <p role="alert" className="mt-3 text-xs font-medium text-terminal-red">
           {validationError}
         </p>
       ) : null}

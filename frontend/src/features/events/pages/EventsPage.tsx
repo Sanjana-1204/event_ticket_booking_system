@@ -143,14 +143,16 @@ export function EventsPage() {
     <section aria-busy={isLoading} className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Upcoming Events</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold tracking-tight text-terminal-text">
+            Upcoming Events
+          </h1>
+          <p className="mt-1 text-sm text-terminal-muted">
             Browse, filter, and book tickets for upcoming events.
           </p>
         </div>
 
         {!isLoading && !error ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-terminal-muted">
             {events.length} {events.length === 1 ? 'event' : 'events'}
             {isSearchActive ? ' matching filters' : ''}
           </p>
@@ -173,13 +175,13 @@ export function EventsPage() {
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-60 animate-pulse rounded-lg border border-slate-200 bg-white p-5"
+                className="h-60 animate-pulse rounded-lg border border-terminal-border bg-terminal-surface p-5"
               >
-                <div className="h-4 w-20 rounded bg-slate-200" />
-                <div className="mt-4 h-5 w-3/4 rounded bg-slate-200" />
+                <div className="h-4 w-20 rounded bg-terminal-elevated" />
+                <div className="mt-4 h-5 w-3/4 rounded bg-terminal-elevated" />
                 <div className="mt-4 space-y-2">
-                  <div className="h-4 w-full rounded bg-slate-100" />
-                  <div className="h-4 w-5/6 rounded bg-slate-100" />
+                  <div className="h-4 w-full rounded bg-terminal-elevated/70" />
+                  <div className="h-4 w-5/6 rounded bg-terminal-elevated/70" />
                 </div>
               </div>
             ))}
@@ -191,20 +193,20 @@ export function EventsPage() {
       {!isLoading && error ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-800"
+          className="rounded-lg border border-terminal-red/40 bg-terminal-red/10 p-6 text-sm text-terminal-red"
         >
           <p className="font-medium">
             {error.isUnauthorized
               ? 'Please sign in to view upcoming events.'
               : 'Unable to load upcoming events.'}
           </p>
-          <p className="mt-1 text-red-700">{error.message}</p>
+          <p className="mt-1 text-terminal-text/90">{error.message}</p>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {error.isUnauthorized ? (
               <Link
                 to="/login"
-                className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+                className="rounded-md bg-terminal-blue px-3 py-1.5 text-sm font-semibold text-terminal-bg hover:opacity-90"
               >
                 Go to Login
               </Link>
@@ -212,7 +214,7 @@ export function EventsPage() {
             <button
               type="button"
               onClick={() => void fetchEvents(activeSearchParams)}
-              className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100"
+              className="rounded-md border border-terminal-red/40 bg-terminal-elevated px-3 py-1.5 text-sm font-medium text-terminal-red hover:bg-terminal-bg"
             >
               Try again
             </button>
@@ -221,11 +223,11 @@ export function EventsPage() {
       ) : null}
 
       {!isLoading && !error && events.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">
+        <div className="rounded-lg border border-terminal-border bg-terminal-surface p-8 text-center">
+          <h2 className="text-base font-semibold text-terminal-text">
             {isSearchActive ? 'No matching events found' : 'No upcoming events'}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-terminal-muted">
             {isSearchActive
               ? 'Try adjusting or clearing your search filters.'
               : 'There are currently no upcoming events scheduled. Check back later.'}
@@ -234,7 +236,7 @@ export function EventsPage() {
             <button
               type="button"
               onClick={handleClearFilters}
-              className="mt-4 rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="mt-4 rounded-md border border-terminal-border bg-terminal-elevated px-4 py-1.5 text-sm font-medium text-terminal-text hover:bg-terminal-bg"
             >
               Clear filters
             </button>

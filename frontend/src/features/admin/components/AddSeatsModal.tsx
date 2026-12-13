@@ -71,7 +71,7 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
       onClick={() => {
         if (!isSubmitting) {
           onClose();
@@ -82,15 +82,15 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-seats-title"
-        className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-lg"
+        className="w-full max-w-md rounded-lg border border-terminal-border bg-terminal-surface p-6 shadow-2xl"
         onClick={(clickEvent) => clickEvent.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 id="add-seats-title" className="text-lg font-semibold text-slate-900">
+            <h2 id="add-seats-title" className="text-lg font-semibold text-terminal-text">
               Add Seats
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-terminal-muted">
               {event.name} ({event.eventCode})
             </p>
           </div>
@@ -98,25 +98,35 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="rounded-md border border-slate-200 px-2.5 py-1 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            className="rounded-md border border-terminal-border bg-terminal-elevated px-2.5 py-1 text-sm font-medium text-terminal-text hover:bg-terminal-bg disabled:opacity-50"
           >
             Close
           </button>
         </div>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm">
+        <dl className="mt-4 grid grid-cols-2 gap-3 rounded-md border border-terminal-border bg-terminal-bg p-3 text-sm">
           <div>
-            <dt className="text-xs text-slate-500">Current Total Seats</dt>
-            <dd className="font-semibold text-slate-900">
+            <dt className="text-xs text-terminal-muted">Current Total Seats</dt>
+            <dd className="font-semibold text-terminal-text">
               {event.totalSeats}
-              {validPreviewCount > 0 ? ` → ${event.totalSeats + validPreviewCount}` : ''}
+              {validPreviewCount > 0 ? (
+                <span className="text-terminal-green">
+                  {' '}
+                  → {event.totalSeats + validPreviewCount}
+                </span>
+              ) : null}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-slate-500">Current Available</dt>
-            <dd className="font-semibold text-slate-900">
+            <dt className="text-xs text-terminal-muted">Current Available</dt>
+            <dd className="font-semibold text-terminal-text">
               {event.seatsAvailable}
-              {validPreviewCount > 0 ? ` → ${event.seatsAvailable + validPreviewCount}` : ''}
+              {validPreviewCount > 0 ? (
+                <span className="text-terminal-green">
+                  {' '}
+                  → {event.seatsAvailable + validPreviewCount}
+                </span>
+              ) : null}
             </dd>
           </div>
         </dl>
@@ -124,7 +134,7 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
         {error ? (
           <div
             role="alert"
-            className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+            className="mt-4 rounded-md border border-terminal-red/40 bg-terminal-red/10 px-3 py-2 text-sm text-terminal-red"
           >
             {error}
           </div>
@@ -132,7 +142,10 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
 
         <form noValidate onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label htmlFor="add-seats-input" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="add-seats-input"
+              className="block text-sm font-medium text-terminal-text"
+            >
               Additional Seats
             </label>
             <input
@@ -147,7 +160,7 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
                   setError('');
                 }
               }}
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-200"
+              className="mt-1 block w-full rounded-md border border-terminal-border bg-terminal-elevated px-3 py-1.5 text-sm text-terminal-text focus:border-terminal-blue focus:outline-none focus:ring-2 focus:ring-terminal-blue/25"
             />
           </div>
 
@@ -156,14 +169,14 @@ export function AddSeatsModal({ event, onClose, onUpdated }: AddSeatsModalProps)
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="rounded-md border border-terminal-border bg-terminal-elevated px-4 py-2 text-sm font-medium text-terminal-text hover:bg-terminal-bg disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-md bg-terminal-purple px-4 py-2 text-sm font-semibold text-terminal-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? 'Adding...' : 'Add Seats'}
             </button>

@@ -19,8 +19,8 @@ const authNavItems: NavItem[] = [
 function getNavLinkClassName({ isActive }: { isActive: boolean }): string {
   const base = 'rounded-md px-3 py-1.5 text-sm font-medium transition-colors';
   return isActive
-    ? `${base} bg-slate-900 text-white`
-    : `${base} text-slate-600 hover:bg-slate-100 hover:text-slate-900`;
+    ? `${base} bg-terminal-elevated text-terminal-blue border border-terminal-border`
+    : `${base} text-terminal-text/80 hover:bg-terminal-elevated hover:text-terminal-text`;
 }
 
 /**
@@ -39,12 +39,16 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="flex min-h-screen flex-col bg-terminal-bg text-terminal-text">
+      <header className="border-b border-terminal-border bg-terminal-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-6">
-            <Link to="/events" className="text-base font-semibold tracking-tight text-slate-900">
-              Event Ticket Booking
+            <Link
+              to="/events"
+              className="flex items-center gap-2 font-mono text-base font-semibold tracking-tight text-terminal-text hover:text-terminal-blue"
+            >
+              <span className="text-terminal-green">&gt;_</span>
+              <span>Eventify</span>
             </Link>
             <nav aria-label="Primary navigation" className="flex items-center gap-1">
               {primaryNavItems.map((item) => (
@@ -55,13 +59,13 @@ export function AppLayout() {
             </nav>
           </div>
 
-          <nav aria-label="Account navigation" className="flex items-center gap-2">
+          <nav aria-label="Account navigation" className="flex items-center gap-2.5">
             {user ? (
               <>
-                <span className="text-sm text-slate-600">
+                <span className="text-sm text-terminal-text/85">
                   {user.name}
                   {user.role === 'ADMIN' ? (
-                    <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-700">
+                    <span className="ml-1.5 rounded border border-terminal-purple/40 bg-terminal-purple/15 px-1.5 py-0.5 text-xs font-medium text-terminal-purple">
                       Admin
                     </span>
                   ) : null}
@@ -69,7 +73,7 @@ export function AppLayout() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  className="rounded-md border border-terminal-border bg-terminal-elevated px-3 py-1.5 text-sm font-medium text-terminal-red transition-colors hover:border-terminal-red/50 hover:bg-terminal-red/10"
                 >
                   Logout
                 </button>

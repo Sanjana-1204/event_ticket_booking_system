@@ -72,16 +72,16 @@ export function AdminPage() {
 
   if (!user) {
     return (
-      <section className="mx-auto max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+      <section className="mx-auto max-w-lg rounded-lg border border-terminal-border bg-terminal-surface p-6">
+        <h1 className="text-xl font-semibold tracking-tight text-terminal-text">
           Authentication Required
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-terminal-muted">
           Please sign in with an administrator account to manage events.
         </p>
         <Link
           to="/login"
-          className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="mt-4 inline-block rounded-md bg-terminal-blue px-4 py-2 text-sm font-semibold text-terminal-bg hover:opacity-90"
         >
           Go to Login
         </Link>
@@ -91,14 +91,14 @@ export function AdminPage() {
 
   if (!isAdmin) {
     return (
-      <section className="mx-auto max-w-lg rounded-lg border border-red-200 bg-red-50 p-6 shadow-xs">
-        <h1 className="text-xl font-semibold tracking-tight text-red-900">Not Authorized</h1>
-        <p className="mt-2 text-sm text-red-800">
+      <section className="mx-auto max-w-lg rounded-lg border border-terminal-red/40 bg-terminal-red/10 p-6">
+        <h1 className="text-xl font-semibold tracking-tight text-terminal-red">Not Authorized</h1>
+        <p className="mt-2 text-sm text-terminal-text/90">
           Administrator privileges are required to create, update, delete, or add seats to events.
         </p>
         <Link
           to="/events"
-          className="mt-4 inline-block rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="mt-4 inline-block rounded-md bg-terminal-blue px-4 py-2 text-sm font-semibold text-terminal-bg hover:opacity-90"
         >
           Back to Events
         </Link>
@@ -154,10 +154,10 @@ export function AdminPage() {
     <section aria-busy={isLoading} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-terminal-text">
             Admin Event Management
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-terminal-muted">
             Create, edit, soft-delete, and add seats to upcoming events.
           </p>
         </div>
@@ -169,7 +169,7 @@ export function AdminPage() {
             setStatusMessage('');
             setFormModal({ open: true, mode: 'create' });
           }}
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+          className="rounded-md bg-terminal-green px-4 py-2 text-sm font-semibold text-terminal-bg transition-opacity hover:opacity-90"
         >
           + Create Event
         </button>
@@ -178,13 +178,13 @@ export function AdminPage() {
       {statusMessage ? (
         <div
           role="status"
-          className="flex items-center justify-between gap-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900"
+          className="flex items-center justify-between gap-4 rounded-md border border-terminal-green/40 bg-terminal-green/10 px-4 py-2.5 text-sm text-terminal-green"
         >
           <span>{statusMessage}</span>
           <button
             type="button"
             onClick={() => setStatusMessage('')}
-            className="text-xs font-medium text-emerald-800 hover:underline"
+            className="text-xs font-medium text-terminal-green hover:underline"
           >
             Dismiss
           </button>
@@ -194,13 +194,13 @@ export function AdminPage() {
       {actionError ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-4 rounded-md border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800"
+          className="flex items-center justify-between gap-4 rounded-md border border-terminal-red/40 bg-terminal-red/10 px-4 py-2.5 text-sm text-terminal-red"
         >
           <span>{actionError}</span>
           <button
             type="button"
             onClick={() => setActionError('')}
-            className="text-xs font-medium text-red-700 hover:underline"
+            className="text-xs font-medium text-terminal-red hover:underline"
           >
             Dismiss
           </button>
@@ -210,7 +210,7 @@ export function AdminPage() {
       {isLoading ? (
         <div
           role="status"
-          className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600"
+          className="rounded-lg border border-terminal-border bg-terminal-surface p-6 text-sm text-terminal-muted"
         >
           Loading events...
         </div>
@@ -219,14 +219,14 @@ export function AdminPage() {
       {!isLoading && loadError ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-6 text-sm text-red-800"
+          className="rounded-lg border border-terminal-red/40 bg-terminal-red/10 p-6 text-sm text-terminal-red"
         >
           <p className="font-medium">Unable to load events.</p>
-          <p className="mt-1">{loadError}</p>
+          <p className="mt-1 text-terminal-text/90">{loadError}</p>
           <button
             type="button"
             onClick={() => void loadEvents()}
-            className="mt-4 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100"
+            className="mt-4 rounded-md border border-terminal-red/40 bg-terminal-elevated px-3 py-1.5 text-sm font-medium text-terminal-red hover:bg-terminal-bg"
           >
             Try again
           </button>
@@ -234,9 +234,9 @@ export function AdminPage() {
       ) : null}
 
       {!isLoading && !loadError && events.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">No upcoming events</h2>
-          <p className="mt-1 text-sm text-slate-600">
+        <div className="rounded-lg border border-terminal-border bg-terminal-surface p-8 text-center">
+          <h2 className="text-base font-semibold text-terminal-text">No upcoming events</h2>
+          <p className="mt-1 text-sm text-terminal-muted">
             Create your first event to start accepting bookings.
           </p>
         </div>
