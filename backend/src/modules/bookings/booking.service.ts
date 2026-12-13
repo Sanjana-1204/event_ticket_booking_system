@@ -1,5 +1,6 @@
 import { Booking } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
+import { BookingWithEvent } from './booking.interfaces';
 import { BookingRepository, bookingRepository } from './booking.repository';
 import { CreateBookingInput } from './booking.validation';
 
@@ -34,6 +35,10 @@ export class BookingService {
         totalAmount,
       };
     });
+  }
+
+  async getUserBookings(userId: string): Promise<BookingWithEvent[]> {
+    return this.bookingRepository.findByUserId(userId);
   }
 }
 

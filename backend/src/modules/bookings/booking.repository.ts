@@ -1,6 +1,6 @@
 import { Booking, BookingStatus, Event } from '@prisma/client';
 import { prisma } from '../../config/database';
-import { CreateBookingRepoData, LockedBookableEvent } from './booking.interfaces';
+import { BookingWithEvent, CreateBookingRepoData, LockedBookableEvent } from './booking.interfaces';
 
 export class BookingRepository {
   async createWithEventLock(
@@ -46,6 +46,29 @@ export class BookingRepository {
           status: BookingStatus.CONFIRMED,
         },
       });
+    });
+  }
+
+  async findByUserId(userId: string): Promise<BookingWithEvent[]> {
+    return prisma.booking.findMany({
+      where: { userId },
+      include: {
+        event: {
+          select: {
+            id: true,
+            eventCode: true,
+            name: true,
+            venue: true,
+            category: true,
+            ticketPrice: true,
+            eventDate: true,
+            deletedAt: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
     });
   }
 }
