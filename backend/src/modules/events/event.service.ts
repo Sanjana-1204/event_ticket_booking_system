@@ -5,7 +5,7 @@ import { EventRepository, eventRepository } from './event.repository';
 import { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.validation';
 
 export class EventService {
-  constructor(private readonly eventRepository: EventRepository) {}
+  constructor(private readonly eventRepository: EventRepository) { }
 
   async createEvent(payload: CreateEventInput): Promise<Event> {
     if (payload.eventDate.getTime() <= Date.now()) {
@@ -188,7 +188,7 @@ export class EventService {
       }
 
       if (existingEvent.confirmedTickets > 0) {
-        throw new AppError(409, 'Cannot delete an event with confirmed bookings');
+        throw new AppError(400, 'Cannot delete an event with confirmed bookings');
       }
 
       return { deletedAt: new Date() };
