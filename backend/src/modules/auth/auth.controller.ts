@@ -10,7 +10,7 @@ export async function register(req: Request, res: Response, next: NextFunction):
 
     res.cookie('token', token, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: SEVEN_DAYS_MS,
       path: '/',
@@ -30,7 +30,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
 
     res.cookie('token', token, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       maxAge: SEVEN_DAYS_MS,
       path: '/',

@@ -18,6 +18,7 @@ const { app } = new App(testEnv);
 
 describe('POST /api/events', () => {
     let adminCookie: string;
+    let eventId: string;
 
     beforeAll(async () => {
         const response = await request(app).post('/api/auth/login').send({
@@ -31,13 +32,11 @@ describe('POST /api/events', () => {
     });
 
     afterAll(async () => {
-        await prisma.event.deleteMany({
-            where: {
-                eventCode: {
-                    startsWith: 'TEST-',
-                },
-            },
-        });
+        if (eventId) {
+            await prisma.event.delete({
+                where: { id: eventId },
+            });
+        }
 
         await disconnectDatabase();
     });
@@ -63,7 +62,8 @@ describe('POST /api/events', () => {
             ...eventData,
             ticketPrice: '1500',
         });
-
+        // take the event's Id so we can single delete it in afterAll
+        eventId = response.body.event.id;
         const savedEvent = await prisma.event.findUnique({
             where: { eventCode: eventData.eventCode },
         });
