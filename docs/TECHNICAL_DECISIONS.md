@@ -1,6 +1,6 @@
 # Technical Decisions
 
-This document explains some of the technical choices made while building the Event Ticket Booking System, why I chose them, and what I would improve with more time.
+This document explains some of the technical choices made while building the Event Ticket Booking System. The decisions documented here were made based on the assessment requirements, available time, and the need to prioritize the most important functionality. With more time and a broader scope, I would revisit several of these choices, explore more comprehensive approaches, and improve the application further. These decisions reflect the scope of this assessment rather than the limitations of what the application could eventually become.
 
 ## 1. Modular Backend Architecture
 
