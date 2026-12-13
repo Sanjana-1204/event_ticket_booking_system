@@ -1,3 +1,4 @@
+// Event business logic for creating, listing, searching, updating, deleting, and expanding events.
 import { Event } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
 import { LockedEventContext, UpdateEventRepoData } from './event.interfaces';
@@ -12,6 +13,7 @@ import {
 export class EventService {
   constructor(private readonly eventRepository: EventRepository) {}
 
+  // Validates future event date and seat capacity, then creates a new event.
   async createEvent(payload: CreateEventInput): Promise<Event> {
     if (payload.eventDate.getTime() <= Date.now()) {
       throw new AppError(400, 'Event date must be in the future');
@@ -33,10 +35,12 @@ export class EventService {
     });
   }
 
+  // Lists active (non-deleted) events starting at or after the current time.
   async getUpcomingEvents(): Promise<Event[]> {
     return this.eventRepository.findUpcoming(new Date());
   }
 
+  // Validates and normalizes search filters before querying upcoming active events.
   async searchEvents(filters: SearchEventsInput): Promise<Event[]> {
     const name = this.normalizeOptionalText(filters.name, 'name');
     const venue = this.normalizeOptionalText(filters.venue, 'venue');
@@ -81,6 +85,7 @@ export class EventService {
     });
   }
 
+  // Trims optional search text filters and rejects whitespace-only values.
   private normalizeOptionalText(value: string | undefined, fieldName: string): string | undefined {
     if (value === undefined) {
       return undefined;
@@ -94,6 +99,7 @@ export class EventService {
     return trimmed;
   }
 
+  // Updates an active event inside a row-locked transaction enforcing booking invariants.
   async updateEvent(
     id: string,
     payload: UpdateEventInput,
@@ -115,6 +121,7 @@ export class EventService {
     };
   }
 
+  // Enforces field restrictions and recalculates available seats based on confirmed bookings.
   private async buildValidatedUpdateData(
     existingEvent: LockedEventContext,
     payload: UpdateEventInput,
@@ -186,6 +193,7 @@ export class EventService {
     };
   }
 
+  // Soft-deletes an event only when no confirmed bookings exist.
   async deleteEvent(id: string): Promise<void> {
     await this.eventRepository.updateWithBookingLock(id, async (existingEvent) => {
       if (!existingEvent) {
@@ -200,6 +208,7 @@ export class EventService {
     });
   }
 
+  // Adds capacity to both totalSeats and seatsAvailable for an upcoming active event.
   async addSeats(
     id: string,
     payload: AddSeatsInput,

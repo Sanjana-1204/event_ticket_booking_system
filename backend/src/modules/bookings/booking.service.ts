@@ -1,3 +1,4 @@
+// Booking business logic for ticket reservations, retrieval, and cancellations.
 import { Booking, BookingStatus } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
 import { BookingWithEvent } from './booking.interfaces';
@@ -9,6 +10,7 @@ const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 export class BookingService {
   constructor(private readonly bookingRepository: BookingRepository) {}
 
+  // Validates event availability, computes total price, and reserves tickets atomically.
   async createBooking(
     userId: string,
     eventId: string,
@@ -39,10 +41,12 @@ export class BookingService {
     });
   }
 
+  // Retrieves all bookings made by the authenticated user, newest first.
   async getUserBookings(userId: string): Promise<BookingWithEvent[]> {
     return this.bookingRepository.findByUserId(userId);
   }
 
+  // Cancels a user's confirmed booking if >= 24 hours remain and restores seats atomically.
   async cancelBooking(userId: string, bookingId: string): Promise<Booking> {
     return this.bookingRepository.cancelWithTransaction(
       userId,
