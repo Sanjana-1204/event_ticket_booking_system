@@ -39,6 +39,20 @@ export class EventRepository {
       });
     });
   }
+
+  async findUpcoming(now: Date): Promise<Event[]> {
+    return prisma.event.findMany({
+      where: {
+        deletedAt: null,
+        eventDate: {
+          gte: now,
+        },
+      },
+      orderBy: {
+        eventDate: 'asc',
+      },
+    });
+  }
 }
 
 export const eventRepository = new EventRepository();

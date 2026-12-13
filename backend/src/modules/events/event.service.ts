@@ -4,7 +4,7 @@ import { EventRepository, eventRepository } from './event.repository';
 import { CreateEventInput } from './event.validation';
 
 export class EventService {
-  constructor(private readonly eventRepository: EventRepository) {}
+  constructor(private readonly eventRepository: EventRepository) { }
 
   async createEvent(payload: CreateEventInput): Promise<Event> {
     if (payload.eventDate.getTime() <= Date.now()) {
@@ -25,6 +25,10 @@ export class EventService {
       seatsAvailable,
       eventDate: payload.eventDate,
     });
+  }
+
+  async getUpcomingEvents(): Promise<Event[]> {
+    return this.eventRepository.findUpcoming(new Date());
   }
 }
 

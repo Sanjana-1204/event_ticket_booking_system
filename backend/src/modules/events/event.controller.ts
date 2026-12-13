@@ -12,3 +12,13 @@ export async function createEvent(req: Request, res: Response, next: NextFunctio
     next(error);
   }
 }
+
+export async function getEvents(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const events = await eventService.getUpcomingEvents();
+
+    res.status(200).json({ events });
+  } catch (error) {
+    next(error);
+  }
+}
