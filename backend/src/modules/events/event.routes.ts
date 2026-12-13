@@ -1,13 +1,14 @@
 import { Role } from '@prisma/client';
 import { Router } from 'express';
 import { authenticate, authorizeRoles } from '../../middleware/auth.middleware';
-import { validateBody } from '../../middleware/validate';
-import { createEvent, getEvents } from './event.controller';
-import { createEventSchema } from './event.validation';
+import { validateBody, validateQuery } from '../../middleware/validate';
+import { createEvent, getEvents, searchEvents } from './event.controller';
+import { createEventSchema, searchEventsSchema } from './event.validation';
 
 const eventRouter = Router();
 
 eventRouter.get('/', authenticate, getEvents);
+eventRouter.get('/search', authenticate, validateQuery(searchEventsSchema), searchEvents);
 
 eventRouter.post(
   '/',

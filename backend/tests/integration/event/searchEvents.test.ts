@@ -34,7 +34,7 @@ describe('GET /api/events/search', () => {
         const event = await prisma.event.create({
             data: {
                 eventCode: `TEST-${randomUUID()}`,
-                name: 'Tech Meetup',
+                name: 'Searchable Tech Conference',
                 venue: 'Pune Convention Centre',
                 category: 'Technology',
                 eventDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
@@ -58,7 +58,7 @@ describe('GET /api/events/search', () => {
     it('should return events matching the search query', async () => {
         const response = await request(app)
             .get('/api/events/search')
-            .query({ name: 'Tech Meetup' })
+            .query({ name: 'Searchable Tech Conference' })
             .set('Cookie', adminCookie);
 
         expect(response.statusCode).toBe(200);
@@ -68,6 +68,6 @@ describe('GET /api/events/search', () => {
         );
 
         expect(event).toBeDefined();
-        expect(event.name).toBe('Tech Meetup');
+        expect(event.name).toBe('Searchable Tech Conference');
     });
 });

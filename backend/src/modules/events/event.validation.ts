@@ -89,3 +89,66 @@ export const createEventSchema = z
   });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+const emptyToUndefined = (value: unknown): unknown => (value === '' ? undefined : value);
+
+const optionalSearchString = z.preprocess(
+  emptyToUndefined,
+  z.string().trim().min(1).max(255).optional(),
+);
+
+const optionalSearchDate = (fieldName: string) =>
+  z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .date({
+        invalid_type_error: `${fieldName} must be a valid date`,
+      })
+      .optional(),
+  );
+
+const optionalNonNegativePrice = (fieldName: string) =>
+  z.preprocess(
+    emptyToUndefined,
+    z.coerce
+      .number({
+        invalid_type_error: `${fieldName} must be a number`,
+      })
+      .nonnegative(`${fieldName} cannot be negative`)
+      .optional(),
+  );
+
+export const searchEventsSchema = z
+  .object({
+    name: optionalSearchString,
+    venue: optionalSearchString,
+    category: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
+    startDate: optionalSearchDate('startDate'),
+    endDate: optionalSearchDate('endDate'),
+    minPrice: optionalNonNegativePrice('minPrice'),
+    maxPrice: optionalNonNegativePrice('maxPrice'),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.startDate && data.endDate && data.startDate.getTime() > data.endDate.getTime()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endDate'],
+        message: 'endDate must be greater than or equal to startDate',
+      });
+    }
+
+    if (
+      data.minPrice !== undefined &&
+      data.maxPrice !== undefined &&
+      data.minPrice > data.maxPrice
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['maxPrice'],
+        message: 'maxPrice must be greater than or equal to minPrice',
+      });
+    }
+  });
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
