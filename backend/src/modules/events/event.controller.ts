@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import { eventService } from './event.service';
-import { CreateEventInput, SearchEventsInput } from './event.validation';
+import { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.validation';
 
 export async function createEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -29,6 +29,18 @@ export async function searchEvents(req: Request, res: Response, next: NextFuncti
     const events = await eventService.searchEvents(filters);
 
     res.status(200).json({ events });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params.id as string;
+    const payload = req.body as UpdateEventInput;
+    const event = await eventService.updateEvent(id, payload);
+
+    res.status(200).json({ event });
   } catch (error) {
     next(error);
   }

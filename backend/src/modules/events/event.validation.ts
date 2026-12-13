@@ -152,3 +152,82 @@ export const searchEventsSchema = z
   });
 
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
+
+export const eventIdParamSchema = z
+  .object({
+    id: z.string().uuid('Invalid event ID'),
+  })
+  .strict();
+
+export const updateEventSchema = z
+  .object({
+    eventCode: z
+      .string()
+      .trim()
+      .min(1, 'Event code cannot be empty')
+      .max(50, 'Event code cannot exceed 50 characters')
+      .optional(),
+    name: z
+      .string()
+      .trim()
+      .min(1, 'Name cannot be empty')
+      .max(255, 'Name cannot exceed 255 characters')
+      .optional(),
+    venue: z
+      .string()
+      .trim()
+      .min(1, 'Venue cannot be empty')
+      .max(255, 'Venue cannot exceed 255 characters')
+      .optional(),
+    category: z
+      .string()
+      .trim()
+      .min(1, 'Category cannot be empty')
+      .max(100, 'Category cannot exceed 100 characters')
+      .optional(),
+    eventDate: z.coerce
+      .date({
+        invalid_type_error: 'Event date must be a valid date',
+      })
+      .optional(),
+    ticketPrice: z.coerce
+      .number({
+        invalid_type_error: 'Ticket price must be a number',
+      })
+      .nonnegative('Ticket price cannot be negative')
+      .optional(),
+    totalSeats: z
+      .number({ invalid_type_error: 'Total seats must be an integer' })
+      .int('Total seats must be an integer')
+      .positive('Total seats must be greater than 0')
+      .optional(),
+    seatsAvailable: z
+      .number({ invalid_type_error: 'Seats available must be an integer' })
+      .int('Seats available must be an integer')
+      .nonnegative('Seats available cannot be negative')
+      .optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (Object.keys(data).length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one field must be provided for update',
+      });
+      return;
+    }
+
+    if (
+      data.totalSeats !== undefined &&
+      data.seatsAvailable !== undefined &&
+      data.seatsAvailable > data.totalSeats
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['seatsAvailable'],
+        message: 'Seats available cannot exceed total seats',
+      });
+    }
+  });
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;

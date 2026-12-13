@@ -1,6 +1,11 @@
-import { Event } from '@prisma/client';
+import { BookingStatus, Event } from '@prisma/client';
 import { prisma } from '../../config/database';
-import { CreateEventRepoData, SearchEventsRepoFilters } from './event.interfaces';
+import {
+  CreateEventRepoData,
+  LockedEventContext,
+  SearchEventsRepoFilters,
+  UpdateEventRepoData,
+} from './event.interfaces';
 
 export class EventRepository {
   async create(data: CreateEventRepoData): Promise<Event> {
@@ -75,6 +80,87 @@ export class EventRepository {
       orderBy: {
         eventDate: 'asc',
       },
+    });
+  }
+
+  async findActiveById(id: string): Promise<Event | null> {
+    return prisma.event.findFirst({
+      where: {
+        id,
+        deletedAt: null,
+      },
+    });
+  }
+
+  async findByEventCode(eventCode: string): Promise<Event | null> {
+    return prisma.event.findUnique({
+      where: {
+        eventCode,
+      },
+    });
+  }
+
+  async updateWithBookingLock(
+    id: string,
+    prepareUpdate: (
+      context: LockedEventContext | null,
+      checkDuplicateEventCode: (eventCode: string) => Promise<boolean>,
+    ) => Promise<UpdateEventRepoData>,
+  ): Promise<Event> {
+    return prisma.$transaction(async (tx) => {
+      const lockedEvents = await tx.$queryRaw<Event[]>`
+        SELECT * FROM "events"
+        WHERE "id" = ${id}::uuid AND "deletedAt" IS NULL
+        FOR UPDATE
+      `;
+
+      const lockedEvent = lockedEvents[0];
+
+      if (!lockedEvent) {
+        await prepareUpdate(null, async () => false);
+        throw new Error('Event not found');
+      }
+
+      const bookingAggregate = await tx.booking.aggregate({
+        where: {
+          eventId: id,
+          status: BookingStatus.CONFIRMED,
+        },
+        _sum: {
+          numberOfTickets: true,
+        },
+      });
+
+      const confirmedTickets = bookingAggregate._sum.numberOfTickets ?? 0;
+
+      const checkDuplicateEventCode = async (eventCode: string): Promise<boolean> => {
+        const duplicate = await tx.event.findUnique({
+          where: { eventCode },
+          select: { id: true },
+        });
+        return duplicate !== null && duplicate.id !== id;
+      };
+
+      const updateData = await prepareUpdate(
+        {
+          id: lockedEvent.id,
+          eventCode: lockedEvent.eventCode,
+          name: lockedEvent.name,
+          venue: lockedEvent.venue,
+          category: lockedEvent.category,
+          ticketPrice: lockedEvent.ticketPrice,
+          totalSeats: lockedEvent.totalSeats,
+          seatsAvailable: lockedEvent.seatsAvailable,
+          eventDate: new Date(lockedEvent.eventDate),
+          confirmedTickets,
+        },
+        checkDuplicateEventCode,
+      );
+
+      return tx.event.update({
+        where: { id },
+        data: updateData,
+      });
     });
   }
 }

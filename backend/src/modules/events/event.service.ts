@@ -1,10 +1,11 @@
 import { Event } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
+import { LockedEventContext, UpdateEventRepoData } from './event.interfaces';
 import { EventRepository, eventRepository } from './event.repository';
-import { CreateEventInput, SearchEventsInput } from './event.validation';
+import { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.validation';
 
 export class EventService {
-  constructor(private readonly eventRepository: EventRepository) { }
+  constructor(private readonly eventRepository: EventRepository) {}
 
   async createEvent(payload: CreateEventInput): Promise<Event> {
     if (payload.eventDate.getTime() <= Date.now()) {
@@ -86,6 +87,98 @@ export class EventService {
     }
 
     return trimmed;
+  }
+
+  async updateEvent(
+    id: string,
+    payload: UpdateEventInput,
+  ): Promise<Omit<Event, 'ticketPrice'> & { ticketPrice: number }> {
+    const updated = await this.eventRepository.updateWithBookingLock(
+      id,
+      async (existingEvent, checkDuplicateEventCode) => {
+        if (!existingEvent) {
+          throw new AppError(404, 'Event not found');
+        }
+
+        return this.buildValidatedUpdateData(existingEvent, payload, checkDuplicateEventCode);
+      },
+    );
+
+    return {
+      ...updated,
+      ticketPrice: Number(updated.ticketPrice),
+    };
+  }
+
+  private async buildValidatedUpdateData(
+    existingEvent: LockedEventContext,
+    payload: UpdateEventInput,
+    checkDuplicateEventCode: (eventCode: string) => Promise<boolean>,
+  ): Promise<UpdateEventRepoData> {
+    const hasConfirmedBookings = existingEvent.confirmedTickets > 0;
+
+    if (hasConfirmedBookings) {
+      if (
+        payload.ticketPrice !== undefined &&
+        payload.ticketPrice !== Number(existingEvent.ticketPrice)
+      ) {
+        throw new AppError(400, 'Cannot update ticket price when confirmed bookings exist');
+      }
+
+      if (payload.venue !== undefined && payload.venue !== existingEvent.venue) {
+        throw new AppError(400, 'Cannot update venue when confirmed bookings exist');
+      }
+
+      if (
+        payload.eventDate !== undefined &&
+        payload.eventDate.getTime() !== existingEvent.eventDate.getTime()
+      ) {
+        throw new AppError(400, 'Cannot update event date when confirmed bookings exist');
+      }
+    } else if (payload.eventDate !== undefined && payload.eventDate.getTime() <= Date.now()) {
+      throw new AppError(400, 'Event date must be in the future');
+    }
+
+    if (payload.eventCode && payload.eventCode !== existingEvent.eventCode) {
+      const isDuplicate = await checkDuplicateEventCode(payload.eventCode);
+      if (isDuplicate) {
+        throw new AppError(409, 'Event code already exists');
+      }
+    }
+
+    let resolvedSeatsAvailable = payload.seatsAvailable;
+
+    if (payload.totalSeats !== undefined) {
+      if (payload.totalSeats < existingEvent.confirmedTickets) {
+        throw new AppError(
+          400,
+          `Total seats (${payload.totalSeats}) cannot be less than confirmed tickets (${existingEvent.confirmedTickets})`,
+        );
+      }
+      resolvedSeatsAvailable = payload.totalSeats - existingEvent.confirmedTickets;
+    } else if (payload.seatsAvailable !== undefined) {
+      if (hasConfirmedBookings) {
+        if (payload.seatsAvailable !== existingEvent.totalSeats - existingEvent.confirmedTickets) {
+          throw new AppError(
+            400,
+            'Cannot update seats available directly when confirmed bookings exist; update total seats instead',
+          );
+        }
+      } else if (payload.seatsAvailable > existingEvent.totalSeats) {
+        throw new AppError(400, 'Seats available cannot exceed total seats');
+      }
+    }
+
+    return {
+      eventCode: payload.eventCode,
+      name: payload.name,
+      venue: payload.venue,
+      category: payload.category,
+      ticketPrice: payload.ticketPrice,
+      totalSeats: payload.totalSeats,
+      seatsAvailable: resolvedSeatsAvailable,
+      eventDate: payload.eventDate,
+    };
   }
 }
 
