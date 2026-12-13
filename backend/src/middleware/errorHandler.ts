@@ -40,7 +40,9 @@ export function errorHandler(
     const target = Array.isArray(err.meta?.target) ? err.meta.target : [];
     const message = target.includes('email')
       ? 'Email is already registered'
-      : 'Resource already exists';
+      : target.includes('eventCode')
+        ? 'Event code already exists'
+        : 'Resource already exists';
 
     res.status(409).json({ message });
     return;
