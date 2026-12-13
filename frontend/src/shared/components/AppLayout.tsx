@@ -6,10 +6,9 @@ interface NavItem {
   to: string;
 }
 
-const primaryNavItems: NavItem[] = [
+const baseNavItems: NavItem[] = [
   { label: 'Events', to: '/events' },
   { label: 'Bookings', to: '/bookings' },
-  { label: 'Admin', to: '/admin' },
 ];
 
 const authNavItems: NavItem[] = [
@@ -30,6 +29,9 @@ function getNavLinkClassName({ isActive }: { isActive: boolean }): string {
 export function AppLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const primaryNavItems =
+    user?.role === 'ADMIN' ? [...baseNavItems, { label: 'Admin', to: '/admin' }] : baseNavItems;
 
   function handleLogout(): void {
     logout();

@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { isApiError } from '../../../shared/services/apiError';
+import type { Booking } from '../../bookings/types/booking.types';
 import { EventCard } from '../components/EventCard';
+import { EventDetailsModal } from '../components/EventDetailsModal';
+import { EventFilters } from '../components/EventFilters';
 import { eventsApi } from '../services/eventsApi';
-import type { EventItem } from '../types/event.types';
+import type { EventItem, SearchEventsParams } from '../types/event.types';
+import {
+  INITIAL_EVENT_FILTERS,
+  buildSearchParams,
+  type EventFilterValues,
+} from '../utils/eventUtils';
 
 interface LoadErrorState {
   message: string;
@@ -11,54 +19,125 @@ interface LoadErrorState {
 }
 
 /**
- * Displays all upcoming events fetched from `GET /api/events`.
+ * Displays upcoming events with search/filter controls, an event details view,
+ * and ticket booking via the existing backend APIs.
  */
 export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [filters, setFilters] = useState<EventFilterValues>(INITIAL_EVENT_FILTERS);
+  const [activeSearchParams, setActiveSearchParams] = useState<SearchEventsParams | null>(null);
+  const [filterValidationError, setFilterValidationError] = useState('');
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<LoadErrorState | null>(null);
 
-  const loadEvents = useCallback(async (isCancelled?: () => boolean) => {
-    setIsLoading(true);
-    setError(null);
+  const fetchEvents = useCallback(
+    async (searchParams: SearchEventsParams | null, isCancelled?: () => boolean) => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const response = await eventsApi.getUpcoming();
-      if (isCancelled?.()) {
-        return;
-      }
-      setEvents(response.events);
-    } catch (err) {
-      if (isCancelled?.()) {
-        return;
-      }
+      try {
+        const response = searchParams
+          ? await eventsApi.search(searchParams)
+          : await eventsApi.getUpcoming();
 
-      if (isApiError(err)) {
-        setError({
-          message: err.message,
-          isUnauthorized: err.isUnauthorized,
+        if (isCancelled?.()) {
+          return;
+        }
+
+        setEvents(response.events);
+        setSelectedEvent((currentSelected) => {
+          if (!currentSelected) {
+            return null;
+          }
+          return response.events.find((item) => item.id === currentSelected.id) ?? currentSelected;
         });
-      } else {
-        setError({
-          message: err instanceof Error ? err.message : 'Failed to load upcoming events',
-          isUnauthorized: false,
-        });
+      } catch (err) {
+        if (isCancelled?.()) {
+          return;
+        }
+
+        if (isApiError(err)) {
+          setError({
+            message: err.message,
+            isUnauthorized: err.isUnauthorized,
+          });
+        } else {
+          setError({
+            message: err instanceof Error ? err.message : 'Failed to load upcoming events',
+            isUnauthorized: false,
+          });
+        }
+      } finally {
+        if (!isCancelled?.()) {
+          setIsLoading(false);
+        }
       }
-    } finally {
-      if (!isCancelled?.()) {
-        setIsLoading(false);
-      }
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
-    void loadEvents(() => cancelled);
+    void fetchEvents(activeSearchParams, () => cancelled);
 
     return () => {
       cancelled = true;
     };
-  }, [loadEvents]);
+  }, [activeSearchParams, fetchEvents]);
+
+  function handleFilterChange(field: keyof EventFilterValues, value: string): void {
+    setFilters((prev) => ({ ...prev, [field]: value }));
+    if (filterValidationError) {
+      setFilterValidationError('');
+    }
+  }
+
+  function handleApplyFilters(): void {
+    const result = buildSearchParams(filters);
+    if (result.error) {
+      setFilterValidationError(result.error);
+      return;
+    }
+
+    setFilterValidationError('');
+    const params = result.params ?? {};
+    const nextSearchParams = Object.keys(params).length > 0 ? params : null;
+
+    if (nextSearchParams === null && activeSearchParams === null) {
+      void fetchEvents(null);
+      return;
+    }
+
+    setActiveSearchParams(nextSearchParams);
+  }
+
+  function handleClearFilters(): void {
+    setFilters(INITIAL_EVENT_FILTERS);
+    setFilterValidationError('');
+
+    if (activeSearchParams === null) {
+      void fetchEvents(null);
+      return;
+    }
+
+    setActiveSearchParams(null);
+  }
+
+  function handleBookingSuccess(eventId: string, booking: Booking): void {
+    const decrementSeats = (item: EventItem): EventItem =>
+      item.id === eventId
+        ? {
+            ...item,
+            seatsAvailable: Math.max(0, item.seatsAvailable - booking.numberOfTickets),
+          }
+        : item;
+
+    setEvents((prev) => prev.map(decrementSeats));
+    setSelectedEvent((prev) => (prev ? decrementSeats(prev) : null));
+  }
+
+  const isSearchActive = activeSearchParams !== null;
 
   return (
     <section aria-busy={isLoading} className="space-y-6">
@@ -66,16 +145,27 @@ export function EventsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Upcoming Events</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Browse available upcoming events and seat counts.
+            Browse, filter, and book tickets for upcoming events.
           </p>
         </div>
 
         {!isLoading && !error ? (
           <p className="text-sm text-slate-500">
             {events.length} {events.length === 1 ? 'event' : 'events'}
+            {isSearchActive ? ' matching filters' : ''}
           </p>
         ) : null}
       </div>
+
+      <EventFilters
+        filters={filters}
+        validationError={filterValidationError}
+        isLoading={isLoading}
+        isSearchActive={isSearchActive}
+        onFilterChange={handleFilterChange}
+        onSubmit={handleApplyFilters}
+        onClear={handleClearFilters}
+      />
 
       {isLoading ? (
         <div role="status" aria-label="Loading upcoming events">
@@ -83,7 +173,7 @@ export function EventsPage() {
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-52 animate-pulse rounded-lg border border-slate-200 bg-white p-5"
+                className="h-60 animate-pulse rounded-lg border border-slate-200 bg-white p-5"
               >
                 <div className="h-4 w-20 rounded bg-slate-200" />
                 <div className="mt-4 h-5 w-3/4 rounded bg-slate-200" />
@@ -121,7 +211,7 @@ export function EventsPage() {
             ) : null}
             <button
               type="button"
-              onClick={() => void loadEvents()}
+              onClick={() => void fetchEvents(activeSearchParams)}
               className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100"
             >
               Try again
@@ -132,19 +222,41 @@ export function EventsPage() {
 
       {!isLoading && !error && events.length === 0 ? (
         <div className="rounded-lg border border-slate-200 bg-white p-8 text-center shadow-xs">
-          <h2 className="text-base font-semibold text-slate-900">No upcoming events</h2>
+          <h2 className="text-base font-semibold text-slate-900">
+            {isSearchActive ? 'No matching events found' : 'No upcoming events'}
+          </h2>
           <p className="mt-1 text-sm text-slate-600">
-            There are currently no upcoming events scheduled. Check back later.
+            {isSearchActive
+              ? 'Try adjusting or clearing your search filters.'
+              : 'There are currently no upcoming events scheduled. Check back later.'}
           </p>
+          {isSearchActive ? (
+            <button
+              type="button"
+              onClick={handleClearFilters}
+              className="mt-4 rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Clear filters
+            </button>
+          ) : null}
         </div>
       ) : null}
 
       {!isLoading && !error && events.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} />
+            <EventCard key={event.id} event={event} onSelect={setSelectedEvent} />
           ))}
         </div>
+      ) : null}
+
+      {selectedEvent ? (
+        <EventDetailsModal
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onBookingSuccess={handleBookingSuccess}
+          onRefreshEvents={() => void fetchEvents(activeSearchParams)}
+        />
       ) : null}
     </section>
   );
