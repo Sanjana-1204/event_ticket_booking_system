@@ -2,8 +2,6 @@ import { Role } from '@prisma/client';
 import { Router } from 'express';
 import { authenticate, authorizeRoles } from '../../middleware/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
-import { createBooking } from '../bookings/booking.controller';
-import { createBookingSchema } from '../bookings/booking.validation';
 import {
   addSeats,
   createEvent,
@@ -57,14 +55,6 @@ eventRouter.post(
   validateParams(eventIdParamSchema),
   validateBody(addSeatsSchema),
   addSeats,
-);
-
-eventRouter.post(
-  '/:id/book',
-  authenticate,
-  validateParams(eventIdParamSchema),
-  validateBody(createBookingSchema),
-  createBooking,
 );
 
 export default eventRouter;

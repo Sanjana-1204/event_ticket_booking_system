@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+export const bookingEventIdParamSchema = z
+  .object({
+    id: z.string().uuid('Invalid event ID'),
+  })
+  .strict();
+
 export const createBookingSchema = z
   .object({
     tickets: z
