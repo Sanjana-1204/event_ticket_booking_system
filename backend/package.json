@@ -5,7 +5,8 @@
   "description": "Backend API for the Event Ticket Booking System",
   "main": "dist/server.js",
   "prisma": {
-    "schema": "prisma"
+    "schema": "prisma",
+    "seed": "tsx prisma/seed.ts"
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -23,6 +24,7 @@
     "format:check": "prettier --check .",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "prisma db seed",
     "prisma:studio": "prisma studio"
   },
   "dependencies": {
