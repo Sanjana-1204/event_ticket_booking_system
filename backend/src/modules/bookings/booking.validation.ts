@@ -6,6 +6,12 @@ export const bookingEventIdParamSchema = z
   })
   .strict();
 
+export const bookingIdParamSchema = z
+  .object({
+    id: z.string().uuid('Invalid booking ID'),
+  })
+  .strict();
+
 export const createBookingSchema = z
   .object({
     tickets: z

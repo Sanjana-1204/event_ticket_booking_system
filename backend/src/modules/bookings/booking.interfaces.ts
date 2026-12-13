@@ -37,3 +37,12 @@ export interface BookingWithEvent {
   cancelledAt: Date | null;
   event: BookingEventSummary;
 }
+
+export interface CancelableBookingContext {
+  id: string;
+  userId: string;
+  eventId: string;
+  numberOfTickets: number;
+  status: BookingStatus;
+  eventDate: Date;
+}

@@ -40,3 +40,22 @@ export async function getMyBookings(
     next(error);
   }
 }
+
+export async function cancelBooking(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError(401, 'Authentication required');
+    }
+
+    const bookingId = req.params.id as string;
+    const booking = await bookingService.cancelBooking(req.user.id, bookingId);
+
+    res.status(200).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}

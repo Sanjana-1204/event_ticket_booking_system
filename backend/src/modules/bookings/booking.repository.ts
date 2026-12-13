@@ -1,6 +1,11 @@
 import { Booking, BookingStatus, Event } from '@prisma/client';
 import { prisma } from '../../config/database';
-import { BookingWithEvent, CreateBookingRepoData, LockedBookableEvent } from './booking.interfaces';
+import {
+  BookingWithEvent,
+  CancelableBookingContext,
+  CreateBookingRepoData,
+  LockedBookableEvent,
+} from './booking.interfaces';
 
 export class BookingRepository {
   async createWithEventLock(
@@ -69,6 +74,78 @@ export class BookingRepository {
       orderBy: {
         createdAt: 'desc',
       },
+    });
+  }
+
+  async cancelWithTransaction(
+    userId: string,
+    bookingId: string,
+    validateCancel: (booking: CancelableBookingContext | null) => Promise<void>,
+    onConcurrentCancel: () => never,
+  ): Promise<Booking> {
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.booking.findFirst({
+        where: {
+          id: bookingId,
+          userId,
+        },
+        select: {
+          id: true,
+          userId: true,
+          eventId: true,
+          numberOfTickets: true,
+          status: true,
+          event: {
+            select: {
+              eventDate: true,
+            },
+          },
+        },
+      });
+
+      await validateCancel(
+        existing
+          ? {
+              id: existing.id,
+              userId: existing.userId,
+              eventId: existing.eventId,
+              numberOfTickets: existing.numberOfTickets,
+              status: existing.status,
+              eventDate: existing.event.eventDate,
+            }
+          : null,
+      );
+
+      const conditionalUpdate = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          userId,
+          status: BookingStatus.CONFIRMED,
+        },
+        data: {
+          status: BookingStatus.CANCELLED,
+          cancelledAt: new Date(),
+        },
+      });
+
+      if (conditionalUpdate.count === 0) {
+        onConcurrentCancel();
+      }
+
+      await tx.event.update({
+        where: { id: existing!.eventId },
+        data: {
+          seatsAvailable: {
+            increment: existing!.numberOfTickets,
+          },
+        },
+      });
+
+      const updatedBooking = await tx.booking.findUnique({
+        where: { id: bookingId },
+      });
+
+      return updatedBooking!;
     });
   }
 }

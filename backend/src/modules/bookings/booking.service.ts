@@ -1,8 +1,10 @@
-import { Booking } from '@prisma/client';
+import { Booking, BookingStatus } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
 import { BookingWithEvent } from './booking.interfaces';
 import { BookingRepository, bookingRepository } from './booking.repository';
 import { CreateBookingInput } from './booking.validation';
+
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
 export class BookingService {
   constructor(private readonly bookingRepository: BookingRepository) {}
@@ -39,6 +41,38 @@ export class BookingService {
 
   async getUserBookings(userId: string): Promise<BookingWithEvent[]> {
     return this.bookingRepository.findByUserId(userId);
+  }
+
+  async cancelBooking(userId: string, bookingId: string): Promise<Booking> {
+    return this.bookingRepository.cancelWithTransaction(
+      userId,
+      bookingId,
+      async (booking) => {
+        if (!booking) {
+          throw new AppError(404, 'Booking not found');
+        }
+
+        if (booking.status !== BookingStatus.CONFIRMED) {
+          throw new AppError(400, 'Booking is already cancelled');
+        }
+
+        const timeUntilEventMs = booking.eventDate.getTime() - Date.now();
+
+        if (timeUntilEventMs <= 0) {
+          throw new AppError(
+            400,
+            'Cannot cancel booking for an event that has already started or passed',
+          );
+        }
+
+        if (timeUntilEventMs < TWENTY_FOUR_HOURS_MS) {
+          throw new AppError(400, 'Cannot cancel booking less than 24 hours before the event');
+        }
+      },
+      () => {
+        throw new AppError(400, 'Booking is already cancelled');
+      },
+    );
   }
 }
 
