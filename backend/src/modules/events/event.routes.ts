@@ -4,8 +4,16 @@ import { authenticate, authorizeRoles } from '../../middleware/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
 import { createBooking } from '../bookings/booking.controller';
 import { createBookingSchema } from '../bookings/booking.validation';
-import { createEvent, deleteEvent, getEvents, searchEvents, updateEvent } from './event.controller';
 import {
+  addSeats,
+  createEvent,
+  deleteEvent,
+  getEvents,
+  searchEvents,
+  updateEvent,
+} from './event.controller';
+import {
+  addSeatsSchema,
   createEventSchema,
   eventIdParamSchema,
   searchEventsSchema,
@@ -40,6 +48,15 @@ eventRouter.delete(
   authorizeRoles(Role.ADMIN),
   validateParams(eventIdParamSchema),
   deleteEvent,
+);
+
+eventRouter.post(
+  '/:id/add-seats',
+  authenticate,
+  authorizeRoles(Role.ADMIN),
+  validateParams(eventIdParamSchema),
+  validateBody(addSeatsSchema),
+  addSeats,
 );
 
 eventRouter.post(

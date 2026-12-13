@@ -1,6 +1,11 @@
 import { NextFunction, Request, Response } from 'express';
 import { eventService } from './event.service';
-import { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.validation';
+import {
+  AddSeatsInput,
+  CreateEventInput,
+  SearchEventsInput,
+  UpdateEventInput,
+} from './event.validation';
 
 export async function createEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -52,6 +57,18 @@ export async function deleteEvent(req: Request, res: Response, next: NextFunctio
     await eventService.deleteEvent(id);
 
     res.status(200).json({ message: 'Event deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function addSeats(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const id = req.params.id as string;
+    const payload = req.body as AddSeatsInput;
+    const event = await eventService.addSeats(id, payload);
+
+    res.status(200).json({ event });
   } catch (error) {
     next(error);
   }

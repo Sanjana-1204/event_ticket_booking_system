@@ -231,3 +231,17 @@ export const updateEventSchema = z
   });
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export const addSeatsSchema = z
+  .object({
+    seats: z
+      .number({
+        required_error: 'seats is required',
+        invalid_type_error: 'seats must be an integer',
+      })
+      .int('seats must be an integer')
+      .positive('seats must be greater than 0'),
+  })
+  .strict();
+
+export type AddSeatsInput = z.infer<typeof addSeatsSchema>;

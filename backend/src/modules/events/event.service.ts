@@ -2,10 +2,15 @@ import { Event } from '@prisma/client';
 import { AppError } from '../../middleware/errorHandler';
 import { LockedEventContext, UpdateEventRepoData } from './event.interfaces';
 import { EventRepository, eventRepository } from './event.repository';
-import { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.validation';
+import {
+  AddSeatsInput,
+  CreateEventInput,
+  SearchEventsInput,
+  UpdateEventInput,
+} from './event.validation';
 
 export class EventService {
-  constructor(private readonly eventRepository: EventRepository) { }
+  constructor(private readonly eventRepository: EventRepository) {}
 
   async createEvent(payload: CreateEventInput): Promise<Event> {
     if (payload.eventDate.getTime() <= Date.now()) {
@@ -193,6 +198,31 @@ export class EventService {
 
       return { deletedAt: new Date() };
     });
+  }
+
+  async addSeats(
+    id: string,
+    payload: AddSeatsInput,
+  ): Promise<Omit<Event, 'ticketPrice'> & { ticketPrice: number }> {
+    const updated = await this.eventRepository.updateWithBookingLock(id, async (existingEvent) => {
+      if (!existingEvent) {
+        throw new AppError(404, 'Event not found');
+      }
+
+      if (existingEvent.eventDate.getTime() <= Date.now()) {
+        throw new AppError(400, 'Cannot add seats to a past event');
+      }
+
+      return {
+        totalSeats: existingEvent.totalSeats + payload.seats,
+        seatsAvailable: existingEvent.seatsAvailable + payload.seats,
+      };
+    });
+
+    return {
+      ...updated,
+      ticketPrice: Number(updated.ticketPrice),
+    };
   }
 }
 
