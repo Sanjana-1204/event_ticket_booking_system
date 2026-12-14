@@ -345,20 +345,27 @@ npm run build
 
 ## 8. Screenshots
 
-Screenshots of the application will be added here.
+### 1. Authentication
+![Login Page](/docs/screenshots/LoginPage.png)
+![Registration Page](/docs/screenshots/RegisterPage.png)
 
-| Feature | Screenshot |
-|---|---|
-| Login and Registration | To be added |
-| Upcoming Events | To be added |
-| Search and Filters | To be added |
-| Event Details and Booking | To be added |
-| My Bookings | To be added |
-| Admin Event Management | To be added |
+### 2. Upcoming Events
+![Upcoming Events](/docs/screenshots/UpcomingEventsPage.png)
+
+### 3. Search and Filters
+![Search and Filters](/docs/screenshots/EventsFilterPage.png)
+
+### 4. My Bookings
+![My Bookings](/docs/screenshots/UserConfirmBookingsPage.png)
+![Booking Confirmation](/docs/screenshots/UserMyBookingsPage.png)
+
+### 5. Admin Event Management
+![Admin Events View](/docs/screenshots/AdminViewEventsPage.png)
+![Create Event](/docs/screenshots/AdminCreateEventPage.png)
+![Delete Event](/docs/screenshots/DeleteEventPage.png)
+![Delete Validation](/docs/screenshots/DeleteValidationPage.png)
 
 ---
-
-## 9. Project Documentation
 
 Additional documentation is available in the [`docs/`](docs/) directory.
 
