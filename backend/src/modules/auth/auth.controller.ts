@@ -1,13 +1,37 @@
 import { NextFunction, Request, Response } from 'express';
-import { authService } from './auth.service';
+import { AuthService } from './auth.service';
+import { LoginInput, RegisterInput } from './auth.validation';
+
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-// user registration through name,email and password
-export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const payload = req.body;
-    const { user, token } = await authService.register(payload);
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
 
+  register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const payload = req.body as RegisterInput;
+      const { user, token } = await this.authService.register(payload);
+
+      this.setAuthCookie(res, token);
+      res.status(201).json({ user });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const payload = req.body as LoginInput;
+      const { user, token } = await this.authService.login(payload);
+
+      this.setAuthCookie(res, token);
+      res.status(200).json({ user });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  private setAuthCookie(res: Response, token: string): void {
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -15,29 +39,5 @@ export async function register(req: Request, res: Response, next: NextFunction):
       maxAge: SEVEN_DAYS_MS,
       path: '/',
     });
-
-    res.status(201).json({ user });
-  } catch (error) {
-    next(error);
-  }
-}
-
-// user login through email and password
-export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const payload = req.body;
-    const { user, token } = await authService.login(payload);
-
-    res.cookie('token', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: SEVEN_DAYS_MS,
-      path: '/',
-    });
-
-    res.status(200).json({ user });
-  } catch (error) {
-    next(error);
   }
 }

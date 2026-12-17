@@ -1,11 +1,16 @@
 import { Router } from 'express';
 import { validateBody } from '../../middleware/validate';
-import { login, register } from './auth.controller';
+import { buildAuthModule } from './auth.module';
 import { loginSchema, registerSchema } from './auth.validation';
 
-const authRouter = Router();
+export function createAuthRouter(): Router {
+  const router = Router();
+  const { authController } = buildAuthModule();
 
-authRouter.post('/register', validateBody(registerSchema), register);
-authRouter.post('/login', validateBody(loginSchema), login);
+  router.post('/register', validateBody(registerSchema), authController.register);
+  router.post('/login', validateBody(loginSchema), authController.login);
 
-export default authRouter;
+  return router;
+}
+
+export default createAuthRouter();

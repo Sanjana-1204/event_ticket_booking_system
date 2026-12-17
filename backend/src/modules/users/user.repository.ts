@@ -1,43 +1,53 @@
-import { Role } from '@prisma/client';
+import { Prisma, PrismaClient, Role } from '@prisma/client';
 import { prisma } from '../../config/database';
 import { CreateUserData, User, UserWithPassword } from '../auth/auth.interfaces';
 
+const USER_PUBLIC_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
 export class UserRepository {
-  async create(data: CreateUserData): Promise<User> {
-    return prisma.user.create({
+  constructor(private readonly db: PrismaClient = prisma) {}
+
+  /**
+   * Creates a standard USER account and returns public user fields without the password hash.
+   */
+  async create(data: CreateUserData, tx?: Prisma.TransactionClient): Promise<User> {
+    const client = tx ?? this.db;
+
+    return client.user.create({
       data: {
         name: data.name,
         email: data.email,
         password: data.password,
         role: Role.USER,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: USER_PUBLIC_SELECT,
     });
   }
 
-  async findByEmail(email: string): Promise<UserWithPassword | null> {
-    return prisma.user.findUnique({
+  /**
+   * Looks up a user by normalized email, including the password hash for authentication.
+   */
+  async findByEmail(
+    email: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<UserWithPassword | null> {
+    const client = tx ?? this.db;
+
+    return client.user.findUnique({
       where: {
         email: email.trim().toLowerCase(),
       },
       select: {
-        id: true,
-        name: true,
-        email: true,
+        ...USER_PUBLIC_SELECT,
         password: true,
-        role: true,
-        createdAt: true,
-        updatedAt: true,
       },
     });
   }
 }
-
-export const userRepository = new UserRepository();
