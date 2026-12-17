@@ -1,52 +1,43 @@
-import { BookingStatus, Event } from '@prisma/client';
-import { prisma } from '../../config/database';
+import { BookingStatus, Event, Prisma, PrismaClient } from '@prisma/client';
 import {
   CreateEventRepoData,
-  LockedEventContext,
+  LockedEvent,
   SearchEventsRepoFilters,
   UpdateEventRepoData,
 } from './event.interfaces';
 
 export class EventRepository {
-  async create(data: CreateEventRepoData): Promise<Event> {
-    if (data.eventCode) {
-      return prisma.event.create({
-        data: {
-          eventCode: data.eventCode,
-          name: data.name,
-          venue: data.venue,
-          category: data.category,
-          ticketPrice: data.ticketPrice,
-          totalSeats: data.totalSeats,
-          seatsAvailable: data.seatsAvailable,
-          eventDate: data.eventDate,
-        },
-      });
-    }
+  constructor(private readonly db: PrismaClient) {}
 
-    return prisma.$transaction(async (tx) => {
-      const [{ nextval }] = await tx.$queryRaw<Array<{ nextval: bigint }>>`
-        SELECT nextval('"event_code_seq"')
-      `;
-      const generatedEventCode = `EVE_${String(nextval).padStart(3, '0')}`;
+  async generateNextEventCode(tx: Prisma.TransactionClient): Promise<string> {
+    const [{ nextval }] = await tx.$queryRaw<Array<{ nextval: bigint }>>`
+      SELECT nextval('"event_code_seq"')
+    `;
 
-      return tx.event.create({
-        data: {
-          eventCode: generatedEventCode,
-          name: data.name,
-          venue: data.venue,
-          category: data.category,
-          ticketPrice: data.ticketPrice,
-          totalSeats: data.totalSeats,
-          seatsAvailable: data.seatsAvailable,
-          eventDate: data.eventDate,
-        },
-      });
+    return `EVE_${String(nextval).padStart(3, '0')}`;
+  }
+
+  async create(data: CreateEventRepoData, tx?: Prisma.TransactionClient): Promise<Event> {
+    const client = tx ?? this.db;
+
+    return client.event.create({
+      data: {
+        eventCode: data.eventCode,
+        name: data.name,
+        venue: data.venue,
+        category: data.category,
+        ticketPrice: data.ticketPrice,
+        totalSeats: data.totalSeats,
+        seatsAvailable: data.seatsAvailable,
+        eventDate: data.eventDate,
+      },
     });
   }
 
-  async findUpcoming(now: Date): Promise<Event[]> {
-    return prisma.event.findMany({
+  async findUpcoming(now: Date, tx?: Prisma.TransactionClient): Promise<Event[]> {
+    const client = tx ?? this.db;
+
+    return client.event.findMany({
       where: {
         deletedAt: null,
         eventDate: {
@@ -59,8 +50,10 @@ export class EventRepository {
     });
   }
 
-  async search(filters: SearchEventsRepoFilters): Promise<Event[]> {
-    return prisma.event.findMany({
+  async search(filters: SearchEventsRepoFilters, tx?: Prisma.TransactionClient): Promise<Event[]> {
+    const client = tx ?? this.db;
+
+    return client.event.findMany({
       where: {
         deletedAt: null,
         eventDate: {
@@ -83,86 +76,69 @@ export class EventRepository {
     });
   }
 
-  async findActiveById(id: string): Promise<Event | null> {
-    return prisma.event.findFirst({
-      where: {
-        id,
-        deletedAt: null,
-      },
-    });
+  /**
+   * Locks an active (non-deleted) event row with `FOR UPDATE` inside an active transaction.
+   */
+  async findActiveForUpdate(id: string, tx: Prisma.TransactionClient): Promise<LockedEvent | null> {
+    const lockedEvents = await tx.$queryRaw<Event[]>`
+      SELECT * FROM "events"
+      WHERE "id" = ${id}::uuid AND "deletedAt" IS NULL
+      FOR UPDATE
+    `;
+
+    const lockedEvent = lockedEvents[0];
+    if (!lockedEvent) {
+      return null;
+    }
+
+    return {
+      id: lockedEvent.id,
+      eventCode: lockedEvent.eventCode,
+      name: lockedEvent.name,
+      venue: lockedEvent.venue,
+      category: lockedEvent.category,
+      ticketPrice: lockedEvent.ticketPrice,
+      totalSeats: lockedEvent.totalSeats,
+      seatsAvailable: lockedEvent.seatsAvailable,
+      eventDate: new Date(lockedEvent.eventDate),
+    };
   }
 
-  async findByEventCode(eventCode: string): Promise<Event | null> {
-    return prisma.event.findUnique({
+  async getConfirmedTicketCount(eventId: string, tx: Prisma.TransactionClient): Promise<number> {
+    const bookingAggregate = await tx.booking.aggregate({
       where: {
-        eventCode,
+        eventId,
+        status: BookingStatus.CONFIRMED,
+      },
+      _sum: {
+        numberOfTickets: true,
       },
     });
+
+    return bookingAggregate._sum.numberOfTickets ?? 0;
   }
 
-  async updateWithBookingLock(
+  async isEventCodeTakenByOther(
+    eventId: string,
+    eventCode: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<boolean> {
+    const duplicate = await tx.event.findUnique({
+      where: { eventCode },
+      select: { id: true },
+    });
+
+    return duplicate !== null && duplicate.id !== eventId;
+  }
+
+  async update(
     id: string,
-    prepareUpdate: (
-      context: LockedEventContext | null,
-      checkDuplicateEventCode: (eventCode: string) => Promise<boolean>,
-    ) => Promise<UpdateEventRepoData>,
+    data: UpdateEventRepoData,
+    tx: Prisma.TransactionClient,
   ): Promise<Event> {
-    return prisma.$transaction(async (tx) => {
-      const lockedEvents = await tx.$queryRaw<Event[]>`
-        SELECT * FROM "events"
-        WHERE "id" = ${id}::uuid AND "deletedAt" IS NULL
-        FOR UPDATE
-      `;
-
-      const lockedEvent = lockedEvents[0];
-
-      if (!lockedEvent) {
-        await prepareUpdate(null, async () => false);
-        throw new Error('Event not found');
-      }
-
-      const bookingAggregate = await tx.booking.aggregate({
-        where: {
-          eventId: id,
-          status: BookingStatus.CONFIRMED,
-        },
-        _sum: {
-          numberOfTickets: true,
-        },
-      });
-
-      const confirmedTickets = bookingAggregate._sum.numberOfTickets ?? 0;
-
-      const checkDuplicateEventCode = async (eventCode: string): Promise<boolean> => {
-        const duplicate = await tx.event.findUnique({
-          where: { eventCode },
-          select: { id: true },
-        });
-        return duplicate !== null && duplicate.id !== id;
-      };
-
-      const updateData = await prepareUpdate(
-        {
-          id: lockedEvent.id,
-          eventCode: lockedEvent.eventCode,
-          name: lockedEvent.name,
-          venue: lockedEvent.venue,
-          category: lockedEvent.category,
-          ticketPrice: lockedEvent.ticketPrice,
-          totalSeats: lockedEvent.totalSeats,
-          seatsAvailable: lockedEvent.seatsAvailable,
-          eventDate: new Date(lockedEvent.eventDate),
-          confirmedTickets,
-        },
-        checkDuplicateEventCode,
-      );
-
-      return tx.event.update({
-        where: { id },
-        data: updateData,
-      });
+    return tx.event.update({
+      where: { id },
+      data,
     });
   }
 }
-
-export const eventRepository = new EventRepository();

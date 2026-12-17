@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { eventService } from './event.service';
+import { EventService } from './event.service';
 import {
   AddSeatsInput,
   CreateEventInput,
@@ -7,69 +7,73 @@ import {
   UpdateEventInput,
 } from './event.validation';
 
-export async function createEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const payload = req.body as CreateEventInput;
-    const event = await eventService.createEvent(payload);
+export class EventController {
+  constructor(private readonly eventService: EventService) {}
 
-    res.status(201).json({ event });
-  } catch (error) {
-    next(error);
-  }
-}
+  createEvent = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const payload = req.body as CreateEventInput;
+      const event = await this.eventService.createEvent(payload);
 
-export async function getEvents(_req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const events = await eventService.getUpcomingEvents();
+      res.status(201).json({ event });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-    res.status(200).json({ events });
-  } catch (error) {
-    next(error);
-  }
-}
+  getEvents = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const events = await this.eventService.getUpcomingEvents();
 
-export async function searchEvents(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const filters = req.validatedQuery as SearchEventsInput;
-    const events = await eventService.searchEvents(filters);
+      res.status(200).json({ events });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-    res.status(200).json({ events });
-  } catch (error) {
-    next(error);
-  }
-}
+  searchEvents = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const filters = req.validatedQuery as SearchEventsInput;
+      const events = await this.eventService.searchEvents(filters);
 
-export async function updateEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const id = req.params.id as string;
-    const payload = req.body as UpdateEventInput;
-    const event = await eventService.updateEvent(id, payload);
+      res.status(200).json({ events });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-    res.status(200).json({ event });
-  } catch (error) {
-    next(error);
-  }
-}
+  updateEvent = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = req.params.id as string;
+      const payload = req.body as UpdateEventInput;
+      const event = await this.eventService.updateEvent(id, payload);
 
-export async function deleteEvent(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const id = req.params.id as string;
-    await eventService.deleteEvent(id);
+      res.status(200).json({ event });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-    res.status(200).json({ message: 'Event deleted successfully' });
-  } catch (error) {
-    next(error);
-  }
-}
+  deleteEvent = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = req.params.id as string;
+      await this.eventService.deleteEvent(id);
 
-export async function addSeats(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const id = req.params.id as string;
-    const payload = req.body as AddSeatsInput;
-    const event = await eventService.addSeats(id, payload);
+      res.status(200).json({ message: 'Event deleted successfully' });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-    res.status(200).json({ event });
-  } catch (error) {
-    next(error);
-  }
+  addSeats = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = req.params.id as string;
+      const payload = req.body as AddSeatsInput;
+      const event = await this.eventService.addSeats(id, payload);
+
+      res.status(200).json({ event });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

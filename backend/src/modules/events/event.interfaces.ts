@@ -1,5 +1,5 @@
 export interface CreateEventRepoData {
-  eventCode?: string;
+  eventCode: string;
   name: string;
   venue: string;
   category: string;
@@ -31,7 +31,7 @@ export interface UpdateEventRepoData {
   deletedAt?: Date;
 }
 
-export interface LockedEventContext {
+export interface LockedEvent {
   id: string;
   eventCode: string;
   name: string;
@@ -41,5 +41,8 @@ export interface LockedEventContext {
   totalSeats: number;
   seatsAvailable: number;
   eventDate: Date;
+}
+
+export interface LockedEventContext extends LockedEvent {
   confirmedTickets: number;
 }

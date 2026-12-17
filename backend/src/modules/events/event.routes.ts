@@ -2,14 +2,7 @@ import { Role } from '@prisma/client';
 import { Router } from 'express';
 import { authenticate, authorizeRoles } from '../../middleware/auth.middleware';
 import { validateBody, validateParams, validateQuery } from '../../middleware/validate';
-import {
-  addSeats,
-  createEvent,
-  deleteEvent,
-  getEvents,
-  searchEvents,
-  updateEvent,
-} from './event.controller';
+import { buildEventModule } from './event.module';
 import {
   addSeatsSchema,
   createEventSchema,
@@ -18,43 +11,48 @@ import {
   updateEventSchema,
 } from './event.validation';
 
-const eventRouter = Router();
+export function createEventRouter(): Router {
+  const router = Router();
+  const { eventController } = buildEventModule();
 
-eventRouter.get('/', authenticate, getEvents);
-eventRouter.get('/search', authenticate, validateQuery(searchEventsSchema), searchEvents);
+  router.get('/', authenticate, eventController.getEvents);
+  router.get('/search', authenticate, validateQuery(searchEventsSchema), eventController.searchEvents);
 
-eventRouter.post(
-  '/',
-  authenticate,
-  authorizeRoles(Role.ADMIN),
-  validateBody(createEventSchema),
-  createEvent,
-);
+  router.post(
+    '/',
+    authenticate,
+    authorizeRoles(Role.ADMIN),
+    validateBody(createEventSchema),
+    eventController.createEvent,
+  );
 
-eventRouter.put(
-  '/:id',
-  authenticate,
-  authorizeRoles(Role.ADMIN),
-  validateParams(eventIdParamSchema),
-  validateBody(updateEventSchema),
-  updateEvent,
-);
+  router.put(
+    '/:id',
+    authenticate,
+    authorizeRoles(Role.ADMIN),
+    validateParams(eventIdParamSchema),
+    validateBody(updateEventSchema),
+    eventController.updateEvent,
+  );
 
-eventRouter.delete(
-  '/:id',
-  authenticate,
-  authorizeRoles(Role.ADMIN),
-  validateParams(eventIdParamSchema),
-  deleteEvent,
-);
+  router.delete(
+    '/:id',
+    authenticate,
+    authorizeRoles(Role.ADMIN),
+    validateParams(eventIdParamSchema),
+    eventController.deleteEvent,
+  );
 
-eventRouter.post(
-  '/:id/add-seats',
-  authenticate,
-  authorizeRoles(Role.ADMIN),
-  validateParams(eventIdParamSchema),
-  validateBody(addSeatsSchema),
-  addSeats,
-);
+  router.post(
+    '/:id/add-seats',
+    authenticate,
+    authorizeRoles(Role.ADMIN),
+    validateParams(eventIdParamSchema),
+    validateBody(addSeatsSchema),
+    eventController.addSeats,
+  );
 
-export default eventRouter;
+  return router;
+}
+
+export default createEventRouter();
