@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import { AppError } from '../../middleware/errorHandler';
+import { AppError } from '../../utils/AppError';
 import { UserRepository } from '../users/user.repository';
 import { LoginResult, RegisterResult, User } from './auth.interfaces';
 import { LoginInput, RegisterInput } from './auth.validation';

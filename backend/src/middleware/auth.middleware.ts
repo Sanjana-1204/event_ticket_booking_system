@@ -2,7 +2,7 @@
 import { Role } from '@prisma/client';
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
-import { AppError } from './errorHandler';
+import { AppError } from '../utils/AppError';
 
 export function authenticate(
   req: Request,

@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { AppError } from '../../middleware/errorHandler';
+import { AppError } from '../../utils/AppError';
 import { BookingService } from './booking.service';
 import { CreateBookingInput } from './booking.validation';
 

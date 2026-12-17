@@ -1,5 +1,5 @@
 import { Event, Prisma, PrismaClient } from '@prisma/client';
-import { AppError } from '../../middleware/errorHandler';
+import { AppError } from '../../utils/AppError';
 import { LockedEventContext, UpdateEventRepoData } from './event.interfaces';
 import { EventRepository } from './event.repository';
 import {

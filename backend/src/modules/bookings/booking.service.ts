@@ -1,5 +1,5 @@
 import { Booking, BookingStatus, PrismaClient } from '@prisma/client';
-import { AppError } from '../../middleware/errorHandler';
+import { AppError } from '../../utils/AppError';
 import { BookingWithEvent } from './booking.interfaces';
 import { BookingRepository } from './booking.repository';
 import { CreateBookingInput } from './booking.validation';
